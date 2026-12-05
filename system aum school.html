@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบงานธุรการออนไลน์</title>
+
+  <!-- Google Fonts: Prompt & Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'Sarabun', 'sans-serif'],
+          },
+          colors: {
+            primary: {
+              DEFAULT: '#8B2645',
+              hover: '#731E38',
+              soft: '#F9EBEE',
+              border: '#E9CAD3',
+            },
+            cream: {
+              bg: '#FAF7F5',
+              card: '#FFFFFF',
+              border: '#EFE8E3',
+              muted: '#F3EEEA',
+            }
+          },
+          boxShadow: {
+            soft: '0 2px 12px rgba(139, 38, 69, 0.05)',
+            card: '0 6px 24px rgba(115, 30, 56, 0.06)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF7F5;
+      color: #2B2124;
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #FAF7F5; }
+    ::-webkit-scrollbar-thumb { background: #D8CDD0; border-radius: 9999px; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== GLOBAL LOADING OVERLAY ==================== -->
+  <div id="loading-overlay" class="hidden fixed inset-0 z-[70] bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-cream-border shadow-xl px-6 py-5 flex items-center gap-3.5 animate-fade-in">
+      <svg class="w-6 h-6 text-primary animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+      </svg>
+      <div>
+        <p id="loading-text" class="text-sm font-semibold text-gray-900">กำลังดำเนินการ...</p>
+        <p class="text-xs text-gray-500">โปรดรอสักครู่</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <section id="login-screen" class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    <!-- Top-Right API Settings Gear Button -->
+    <button onclick="openApiModal()" title="ตั้งค่า Google Apps Script API URL" class="fixed top-4 right-4 z-20 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-cream-border shadow-soft text-xs font-medium text-gray-700 hover:border-primary hover:text-primary transition">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+      <span id="login-mode-label">โหมดทดสอบ (Demo)</span>
+    </button>
+
+    <div class="w-full max-w-md bg-white rounded-3xl border border-primary-border/70 shadow-card p-6 sm:p-8 space-y-6 animate-fade-in">
+      <div class="text-center space-y-2.5">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-primary text-white flex items-center justify-center shadow-md">
+          <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-gray-900">ระบบงานธุรการออนไลน์</h1>
+          <p id="login-school-name" class="text-xs sm:text-sm text-primary font-medium mt-0.5">โรงเรียนบ้านมาบพะยอม</p>
+        </div>
+        <p class="text-xs text-gray-500">เข้าสู่ระบบด้วยบัญชีที่ได้รับจากฝ่ายธุรการ</p>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1.5">ชื่อผู้ใช้งาน (Username)</label>
+          <input id="login-username" type="text" required autocomplete="username" placeholder="กรอกชื่อผู้ใช้งาน" class="w-full px-4 py-2.5 rounded-xl bg-cream-bg/80 border border-cream-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1.5">รหัสผ่าน (Password)</label>
+          <div class="relative">
+            <input id="login-password" type="password" required autocomplete="current-password" placeholder="กรอกรหัสผ่าน" class="w-full pl-4 pr-11 py-2.5 rounded-xl bg-cream-bg/80 border border-cream-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition" />
+            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-primary transition">
+              <svg id="eye-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold text-sm shadow-sm transition active:scale-[0.99]">
+          เข้าสู่ระบบ
+        </button>
+      </form>
+
+      <!-- Demo Account Hint (Visible only in Demo Mode) -->
+      <div id="demo-hint-box" class="p-4 rounded-2xl bg-primary-soft/60 border border-primary-border/80 space-y-2 text-xs text-gray-700">
+        <div class="font-semibold text-primary flex items-center gap-1.5">
+          <span>💡 โหมดทดสอบ (Demo Mode - localStorage)</span>
+        </div>
+        <p class="text-[11px] text-gray-600">ยังไม่ได้ตั้งค่า API URL สามารถทดลองสลับสิทธิ์ด้วยบัญชีทดสอบ:</p>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="fillDemoLogin('admin', 'admin1234')" class="p-2 rounded-xl bg-white border border-primary-border text-left hover:border-primary transition">
+            <div class="font-bold text-primary">ฝ่ายธุรการ (Admin)</div>
+            <div class="text-[11px] text-gray-500">admin / admin1234</div>
+          </button>
+          <button type="button" onclick="fillDemoLogin('teacher1', '1234')" class="p-2 rounded-xl bg-white border border-cream-border text-left hover:border-primary transition">
+            <div class="font-bold text-gray-800">คุณครู (Teacher)</div>
+            <div class="text-[11px] text-gray-500">teacher1 / 1234</div>
+          </button>
+        </div>
+      </div>
+
+      <p class="text-center text-[11px] text-gray-400">
+        หากลืมรหัสผ่านหรือยังไม่มีบัญชี กรุณาติดต่อเจ้าหน้าที่ฝ่ายธุรการ
+      </p>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+    <!-- TOP HEADER -->
+    <header class="bg-white border-b border-cream-border sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+          <!-- Left: Logo & School -->
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-full bg-primary text-white flex items-center justify-center shrink-0 shadow-sm">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-base sm:text-xl font-bold text-gray-900 tracking-tight truncate">ระบบงานธุรการออนไลน์</h1>
+                <span id="header-school-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-soft text-primary border border-primary-border">
+                  โรงเรียนบ้านมาบพะยอม
+                </span>
+              </div>
+              <p id="header-school-sub" class="text-xs text-gray-500 truncate mt-0.5"></p>
+            </div>
+          </div>
+
+          <!-- Right: User Pill + Refresh + Logout -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cream-bg border border-cream-border text-xs">
+              <span id="header-user-name" class="font-semibold text-gray-800"></span>
+              <span id="header-user-role" class="px-2 py-0.5 rounded-full text-[11px] font-semibold"></span>
+            </div>
+
+            <button onclick="refreshAllData(true)" title="รีเฟรชข้อมูลล่าสุด" class="p-2 rounded-xl bg-cream-muted hover:bg-cream-border/70 text-gray-700 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+
+            <button onclick="handleLogout()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-medium transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              <span>ออกจากระบบ</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- NAVIGATION TABS -->
+        <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto -mb-px pt-1">
+          <button id="tab-btn-docs" onclick="switchTab('docs')" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap transition rounded-t-lg">
+            <span>ศูนย์รวมเอกสารและดาวน์โหลด</span>
+          </button>
+
+          <button id="tab-btn-requests" onclick="switchTab('requests')" class="tab-btn inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap transition rounded-t-lg">
+            <span>ยื่นคำขอและติดตามสถานะ</span>
+            <span id="nav-pending-badge" class="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700 border border-amber-200">0</span>
+          </button>
+
+          <!-- Admin-Only Tabs -->
+          <button id="tab-btn-users" onclick="switchTab('users')" class="admin-only tab-btn inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap transition rounded-t-lg">
+            <span>จัดการผู้ใช้งาน (Users)</span>
+          </button>
+
+          <button id="tab-btn-logs" onclick="switchTab('logs')" class="admin-only tab-btn inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap transition rounded-t-lg">
+            <span>ประวัติการใช้งาน (Logs)</span>
+          </button>
+
+          <button id="tab-btn-settings" onclick="switchTab('settings')" class="admin-only tab-btn inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap transition rounded-t-lg">
+            <span>ตั้งค่าระบบและ Discord</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- ==================== TAB 1: ศูนย์รวมเอกสารและดาวน์โหลด ==================== -->
+      <section id="tab-docs" class="space-y-6">
+
+        <!-- Hero Card -->
+        <div class="rounded-2xl bg-gradient-to-br from-[#FDF8F9] via-white to-[#FBF3F5] border border-primary-border/60 shadow-card p-5 sm:p-6">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="space-y-2">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-soft text-primary text-xs font-medium">
+                <span class="w-2 h-2 rounded-full bg-primary"></span>
+                <span id="hero-year-badge">ศูนย์ประสานงานธุรการดิจิทัล • ปีการศึกษา 2569</span>
+              </div>
+              <h2 id="hero-greeting" class="text-xl sm:text-2xl font-bold text-gray-900">สวัสดีคุณครูและบุคลากร</h2>
+              <p class="text-xs sm:text-sm text-gray-600">ตรวจสอบประกาศสำคัญ ดาวน์โหลดแบบฟอร์ม คำสั่ง และติดตามสถานะงานธุรการได้ครบจบในหน้าเดียว</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div onclick="openLatestAnnouncement()" class="cursor-pointer lg:w-72 rounded-xl bg-white border border-cream-border p-4 shadow-soft hover:border-primary-border transition">
+                <div class="text-xs font-semibold text-amber-600 mb-1">ประกาศล่าสุด</div>
+                <p id="hero-latest-title" class="text-sm font-semibold text-gray-900 line-clamp-1">-</p>
+                <p class="text-[11px] text-gray-400 mt-0.5">คลิกเพื่ออ่านรายละเอียด &rarr;</p>
+              </div>
+              <button onclick="openDocModal()" class="admin-only inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-medium shadow-sm transition shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                <span>เพิ่มเอกสารใหม่</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-cream-border p-4 sm:p-5 shadow-soft">
+            <p class="text-xs text-gray-500">เอกสารพร้อมใช้งาน</p>
+            <p id="kpi-docs" class="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">0</p>
+          </div>
+          <div onclick="switchTab('requests')" class="cursor-pointer bg-white rounded-2xl border border-cream-border p-4 sm:p-5 shadow-soft hover:border-amber-300 transition">
+            <p class="text-xs text-gray-500">คำขอรอดำเนินการ</p>
+            <p id="kpi-pending" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-cream-border p-4 sm:p-5 shadow-soft">
+            <p class="text-xs text-gray-500">ประกาศจากฝ่ายธุรการ</p>
+            <p id="kpi-announcements" class="text-2xl sm:text-3xl font-bold text-emerald-700 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-cream-border p-4 sm:p-5 shadow-soft">
+            <p class="text-xs text-gray-500">หมวดหมู่เอกสารหลัก</p>
+            <p class="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">4</p>
+          </div>
+        </div>
+
+        <!-- Announcements Card -->
+        <div class="bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-cream-border">
+            <div class="flex items-center gap-2.5">
+              <h3 class="text-base sm:text-lg font-bold text-gray-900">ประกาศและแจ้งข่าวจากฝ่ายธุรการ</h3>
+              <span id="ann-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-soft text-primary">0 รายการ</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex p-1 rounded-xl bg-cream-muted border border-cream-border">
+                <button onclick="setAnnFilter('all')" data-ann-filter="all" class="ann-filter-btn px-3 py-1 rounded-lg text-xs font-medium">ทั้งหมด</button>
+                <button onclick="setAnnFilter('pinned')" data-ann-filter="pinned" class="ann-filter-btn px-3 py-1 rounded-lg text-xs font-medium">ปักหมุด</button>
+              </div>
+              <button onclick="openAnnModal()" class="admin-only inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-primary-soft hover:bg-primary hover:text-white text-primary border border-primary-border text-xs font-medium transition">
+                + เพิ่มประกาศใหม่
+              </button>
+            </div>
+          </div>
+          <div id="announcements-list" class="mt-4 space-y-3"></div>
+        </div>
+
+        <!-- Documents Card -->
+        <div class="bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <input id="doc-search-input" type="text" oninput="renderDocuments()" placeholder="ค้นหาชื่อเอกสาร รหัสเอกสาร คำสั่ง หรือแบบฟอร์ม..." class="flex-1 px-4 py-2.5 rounded-xl bg-cream-bg/70 border border-cream-border text-sm focus:outline-none focus:border-primary" />
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="setDocCategory('all')" data-cat="all" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-medium">ทั้งหมด</button>
+              <button onclick="setDocCategory('แบบฟอร์มขออนุญาต')" data-cat="แบบฟอร์มขออนุญาต" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-medium">แบบฟอร์มขออนุญาต</button>
+              <button onclick="setDocCategory('คำสั่งโรงเรียน')" data-cat="คำสั่งโรงเรียน" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-medium">คำสั่งโรงเรียน</button>
+              <button onclick="setDocCategory('หนังสือราชการ')" data-cat="หนังสือราชการ" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-medium">หนังสือราชการ</button>
+              <button onclick="setDocCategory('โครงการและรายงาน')" data-cat="โครงการและรายงาน" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-medium">โครงการและรายงาน</button>
+            </div>
+          </div>
+          <div id="documents-container"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: ยื่นคำขอและติดตามสถานะ ==================== -->
+      <section id="tab-requests" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Request Form -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6">
+            <div class="pb-3.5 border-b border-cream-border mb-4">
+              <h2 class="text-base sm:text-lg font-bold text-gray-900">ยื่นคำขอธุรการออนไลน์</h2>
+              <p class="text-xs text-gray-500 mt-0.5">ดึงชื่อผู้ยื่นและกลุ่มสาระจากบัญชีของคุณอัตโนมัติ</p>
+            </div>
+
+            <form id="request-form" onsubmit="submitRequest(event)" class="space-y-3.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">ผู้ยื่นคำขอ</label>
+                  <input id="req-name" type="text" readonly class="w-full px-3.5 py-2 rounded-xl bg-cream-muted/80 border border-cream-border text-sm text-gray-700 cursor-not-allowed" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">กลุ่มสาระ / ฝ่าย</label>
+                  <input id="req-dept" type="text" readonly class="w-full px-3.5 py-2 rounded-xl bg-cream-muted/80 border border-cream-border text-sm text-gray-700 cursor-not-allowed" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">ประเภทคำขอ <span class="text-primary">*</span></label>
+                <select id="req-type" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary">
+                  <option value="ขออนุญาตไปราชการ">ขออนุญาตไปราชการ</option>
+                  <option value="ขอใบรับรอง">ขอใบรับรอง</option>
+                  <option value="ขอเบิกวัสดุ">ขอเบิกวัสดุ</option>
+                  <option value="ขออนุญาตใช้สถานที่">ขออนุญาตใช้สถานที่</option>
+                  <option value="อื่นๆ">อื่นๆ</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">หัวข้อเรื่อง <span class="text-primary">*</span></label>
+                <input id="req-subject" type="text" required placeholder="ระบุหัวข้อเรื่องคำขอ..." class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">รายละเอียด <span class="text-primary">*</span></label>
+                <textarea id="req-details" rows="3" required placeholder="ระบุรายละเอียด วันเวลา สถานที่..." class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary"></textarea>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">แนบไฟล์ (สูงสุด 5MB) หรือวางลิงก์</label>
+                <input id="req-file" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onchange="handleReqFileSelect(event)" class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-primary-soft file:text-primary mb-2" />
+                <input id="req-attachment" type="url" placeholder="หรือวางลิงก์ Google Drive / URL..." class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-medium shadow-sm transition">
+                ส่งคำขอเข้าระบบ
+              </button>
+            </form>
+          </div>
+
+          <!-- Request List -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-cream-border">
+              <div>
+                <h2 id="req-list-title" class="text-base sm:text-lg font-bold text-gray-900">รายการคำขอ</h2>
+                <p id="req-list-subtitle" class="text-xs text-gray-500 mt-0.5"></p>
+              </div>
+              <input id="req-search" type="text" oninput="renderRequests()" placeholder="ค้นหารหัส ชื่อ หรือเรื่อง..." class="sm:w-52 px-3.5 py-2 rounded-xl bg-cream-bg/70 border border-cream-border text-xs focus:outline-none focus:border-primary" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="setReqFilter('all')" data-req-filter="all" class="req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium">ทั้งหมด</button>
+              <button onclick="setReqFilter('รอดำเนินการ')" data-req-filter="รอดำเนินการ" class="req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium">รอดำเนินการ</button>
+              <button onclick="setReqFilter('กำลังตรวจสอบ')" data-req-filter="กำลังตรวจสอบ" class="req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium">กำลังตรวจสอบ</button>
+              <button onclick="setReqFilter('อนุมัติแล้ว')" data-req-filter="อนุมัติแล้ว" class="req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium">อนุมัติแล้ว</button>
+              <button onclick="setReqFilter('ดำเนินการเสร็จสิ้น')" data-req-filter="ดำเนินการเสร็จสิ้น" class="req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium">ดำเนินการเสร็จสิ้น</button>
+              <button onclick="setReqFilter('ไม่อนุมัติ')" data-req-filter="ไม่อนุมัติ" class="req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium">ไม่อนุมัติ</button>
+            </div>
+
+            <div id="requests-list" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3 (ADMIN): จัดการผู้ใช้งาน (Users) ==================== -->
+      <section id="tab-users" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-cream-border">
+            <div>
+              <h2 class="text-lg font-bold text-gray-900">จัดการบัญชีผู้ใช้งาน (คุณครู / ฝ่ายธุรการ)</h2>
+              <p class="text-xs text-gray-500 mt-0.5">เฉพาะฝ่ายธุรการเท่านั้นที่สามารถสร้าง แก้ไข หรือปิดการใช้งานบัญชีได้</p>
+            </div>
+            <button onclick="openUserModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-medium shadow-sm transition">
+              + สร้างบัญชีผู้ใช้ใหม่
+            </button>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-cream-border">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-cream-muted/80 text-xs font-semibold text-gray-600 border-b border-cream-border">
+                  <th class="py-3 px-4">Username</th>
+                  <th class="py-3 px-4">ชื่อ-นามสกุล</th>
+                  <th class="py-3 px-4">กลุ่มสาระ / ฝ่าย</th>
+                  <th class="py-3 px-4">บทบาท</th>
+                  <th class="py-3 px-4">สถานะ</th>
+                  <th class="py-3 px-4 text-right">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body" class="divide-y divide-cream-border"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4 (ADMIN): ประวัติการใช้งาน (Logs) ==================== -->
+      <section id="tab-logs" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-cream-border">
+            <div>
+              <h2 class="text-lg font-bold text-gray-900">ประวัติการใช้งานระบบ (Activity Logs)</h2>
+              <p class="text-xs text-gray-500 mt-0.5">บันทึกการเข้าสู่ระบบและการกระทำทั้งหมด พร้อมส่งแจ้งเตือนเข้า Discord Webhook อัตโนมัติ</p>
+            </div>
+            <input id="log-search" type="text" oninput="renderLogs()" placeholder="ค้นหาผู้ใช้ การกระทำ หรือรายละเอียด..." class="sm:w-64 px-3.5 py-2 rounded-xl bg-cream-bg/70 border border-cream-border text-xs focus:outline-none focus:border-primary" />
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-cream-border">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-cream-muted/80 text-xs font-semibold text-gray-600 border-b border-cream-border">
+                  <th class="py-3 px-4">วันเวลา</th>
+                  <th class="py-3 px-4">ผู้ใช้งาน</th>
+                  <th class="py-3 px-4">บทบาท</th>
+                  <th class="py-3 px-4">การกระทำ</th>
+                  <th class="py-3 px-4">รายละเอียด</th>
+                </tr>
+              </thead>
+              <tbody id="logs-table-body" class="divide-y divide-cream-border"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5 (ADMIN): ตั้งค่าระบบและ Discord ==================== -->
+      <section id="tab-settings" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- School & Discord Form -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6">
+            <div class="pb-3.5 border-b border-cream-border mb-4">
+              <h2 class="text-lg font-bold text-gray-900">ตั้งค่าโรงเรียนและ Discord Webhook</h2>
+              <p class="text-xs text-gray-500 mt-0.5">บันทึกข้อมูลลงชีต Settings บน Google Sheets</p>
+            </div>
+
+            <form onsubmit="saveSettings(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">ชื่อโรงเรียน</label>
+                <input id="set-school-name" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">สังกัด / เขตพื้นที่</label>
+                <input id="set-affiliation" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">ปีการศึกษา</label>
+                  <input id="set-academic-year" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-gray-700 mb-1">ข้อความประกาศล่าสุด (ค่าเริ่มต้น)</label>
+                  <input id="set-latest-notice" type="text" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-cream-border space-y-2">
+                <label class="block text-xs font-semibold text-indigo-700">Discord Webhook URL (สำหรับแจ้งเตือน Log)</label>
+                <input id="set-discord-webhook" type="url" placeholder="https://discord.com/api/webhooks/..." class="w-full px-3.5 py-2 rounded-xl bg-indigo-50/40 border border-indigo-200 text-sm focus:outline-none focus:border-indigo-500" />
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-medium shadow-sm transition">
+                    บันทึกการตั้งค่าทั้งหมด
+                  </button>
+                  <button type="button" onclick="testDiscord()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium shadow-sm transition">
+                    ทดสอบส่งแจ้งเตือนเข้า Discord
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- API URL Settings Card -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6 space-y-4">
+            <div class="pb-3.5 border-b border-cream-border">
+              <h2 class="text-base font-bold text-gray-900">การเชื่อมต่อ Google Apps Script</h2>
+              <p class="text-xs text-gray-500 mt-0.5">ตั้งค่า Web App URL สำหรับเชื่อมต่อฐานข้อมูลจริง</p>
+            </div>
+            <div class="space-y-2">
+              <label class="block text-xs font-medium text-gray-700">Google Apps Script Web App URL</label>
+              <input id="set-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
+              <div class="flex gap-2 pt-1">
+                <button onclick="saveApiUrlFromSettings()" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition">บันทึก API URL</button>
+                <button onclick="clearApiUrl()" class="px-3 py-2 rounded-xl bg-cream-muted hover:bg-cream-border text-gray-700 text-xs font-medium transition">ใช้ Demo Mode</button>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed">
+              <strong>สำหรับ GitHub Pages:</strong> นำ Web App URL ไปใส่ในตัวแปร <code class="font-bold">const DEFAULT_API_URL = "...";</code> บรรทัดบนสุดของ &lt;script&gt; เพื่อให้คุณครูทุกคนเชื่อมต่ออัตโนมัติ
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal: API URL (From Login Screen) -->
+  <div id="api-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-cream-border shadow-xl max-w-md w-full p-5 space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between border-b border-cream-border pb-3">
+        <h3 class="text-base font-bold text-gray-900">ตั้งค่า Google Apps Script API URL</h3>
+        <button onclick="closeModal('api-modal')" class="text-gray-400 hover:text-gray-700">✕</button>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-xs font-medium text-gray-700">Web App URL (เว้นว่างเพื่อใช้ Demo Mode)</label>
+        <input id="modal-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-bg border border-cream-border text-sm focus:outline-none focus:border-primary" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('api-modal')" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-600 hover:bg-cream-muted">ยกเลิก</button>
+        <button onclick="saveApiUrlFromModal()" class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Document -->
+  <div id="doc-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-cream-border shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between border-b border-cream-border pb-3">
+        <h3 class="text-base font-bold text-gray-900">เพิ่มเอกสารใหม่</h3>
+        <button onclick="closeModal('doc-modal')" class="text-gray-400 hover:text-gray-700">✕</button>
+      </div>
+      <form id="doc-form" onsubmit="saveDocument(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">ชื่อเอกสาร *</label>
+          <input id="doc-title" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">รหัสเอกสาร *</label>
+            <input id="doc-code" type="text" required placeholder="เช่น ศธ 04178/ว12" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">หมวดหมู่ *</label>
+            <select id="doc-category" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm">
+              <option value="แบบฟอร์มขออนุญาต">แบบฟอร์มขออนุญาต</option>
+              <option value="คำสั่งโรงเรียน">คำสั่งโรงเรียน</option>
+              <option value="หนังสือราชการ">หนังสือราชการ</option>
+              <option value="โครงการและรายงาน">โครงการและรายงาน</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">อัปโหลดไฟล์ขึ้น Drive (สูงสุด 5MB)</label>
+          <input id="doc-file-input" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" onchange="handleDocFileSelect(event)" class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-primary-soft file:text-primary" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">หรือวางลิงก์ไฟล์ (Google Drive / URL)</label>
+          <input id="doc-url-input" type="url" placeholder="https://drive.google.com/..." class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-cream-border">
+          <button type="button" onclick="closeModal('doc-modal')" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-600 hover:bg-cream-muted">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium">บันทึกเอกสาร</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Announcement -->
+  <div id="ann-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-cream-border shadow-xl max-w-lg w-full p-5 space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between border-b border-cream-border pb-3">
+        <h3 class="text-base font-bold text-gray-900">เพิ่มประกาศใหม่</h3>
+        <button onclick="closeModal('ann-modal')" class="text-gray-400 hover:text-gray-700">✕</button>
+      </div>
+      <form id="ann-form" onsubmit="saveAnnouncement(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">หัวข้อประกาศ *</label>
+          <input id="ann-title" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">ประเภท</label>
+          <select id="ann-pinned" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm">
+            <option value="false">แจ้งข่าวทั่วไป</option>
+            <option value="true">ปักหมุดสำคัญ</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">รายละเอียด *</label>
+          <textarea id="ann-content" rows="4" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-cream-border">
+          <button type="button" onclick="closeModal('ann-modal')" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-600 hover:bg-cream-muted">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium">เผยแพร่ประกาศ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: View Announcement Detail -->
+  <div id="ann-detail-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-cream-border shadow-xl max-w-lg w-full p-5 space-y-3 animate-fade-in">
+      <div class="flex items-center justify-between border-b border-cream-border pb-3">
+        <span id="ann-detail-badge" class="px-2.5 py-0.5 rounded-full text-xs font-medium"></span>
+        <button onclick="closeModal('ann-detail-modal')" class="text-gray-400 hover:text-gray-700">✕</button>
+      </div>
+      <h3 id="ann-detail-title" class="text-lg font-bold text-gray-900"></h3>
+      <p id="ann-detail-meta" class="text-xs text-gray-400"></p>
+      <div id="ann-detail-content" class="text-sm text-gray-700 whitespace-pre-line pt-2 border-t border-cream-border"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Create / Edit User -->
+  <div id="user-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-cream-border shadow-xl max-w-md w-full p-5 space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between border-b border-cream-border pb-3">
+        <h3 id="user-modal-title" class="text-base font-bold text-gray-900">สร้างบัญชีผู้ใช้งาน</h3>
+        <button onclick="closeModal('user-modal')" class="text-gray-400 hover:text-gray-700">✕</button>
+      </div>
+      <form id="user-form" onsubmit="saveUser(event)" class="space-y-3">
+        <input type="hidden" id="usr-edit-id" />
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">Username *</label>
+          <input id="usr-username" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">Password <span id="usr-pw-hint" class="text-gray-400 font-normal"></span></label>
+          <input id="usr-password" type="text" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">ชื่อ-นามสกุล *</label>
+          <input id="usr-fullname" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">กลุ่มสาระ / ฝ่าย *</label>
+          <input id="usr-department" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">บทบาท</label>
+            <select id="usr-role" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm">
+              <option value="teacher">คุณครู (teacher)</option>
+              <option value="admin">ฝ่ายธุรการ (admin)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">สถานะบัญชี</label>
+            <select id="usr-status" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm">
+              <option value="active">ใช้งานปกติ (active)</option>
+              <option value="disabled">ปิดใช้งาน (disabled)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-cream-border">
+          <button type="button" onclick="closeModal('user-modal')" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-600 hover:bg-cream-muted">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium">บันทึกบัญชี</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmation -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-cream-border shadow-xl max-w-sm w-full p-5 space-y-4 animate-fade-in">
+      <div>
+        <h3 id="confirm-title" class="text-base font-bold text-gray-900">ยืนยันการทำรายการ</h3>
+        <p id="confirm-message" class="text-sm text-gray-600 mt-1.5"></p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('confirm-modal')" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-600 hover:bg-cream-muted">ยกเลิก</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== SCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // วาง Google Apps Script Web App URL ที่นี่ เพื่อให้ทุกคนเชื่อมต่ออัตโนมัติบน GitHub Pages
+    // =========================================================================
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzkN9uN_Ngx-NTX-hpUU_UM2xIDDE8CD_xNSnUHmIsYpDq5FPNTVBmCRCLrdm5EYOMTZw/exec";
+
+    const API_URL_KEY = "school_admin_api_url_v2";
+    const DEMO_STORAGE_KEY = "school_admin_demo_db_v2";
+
+    // Session State
+    let currentAuth = null; // { username, password }
+    let currentUser = null; // { id, username, fullName, department, role, status }
+
+    // App Data State
+    let state = {
+      settings: {
+        schoolName: "โรงเรียนบ้านมาบพะยอม",
+        affiliation: "สำนักงานเขตพื้นที่การศึกษาประถมศึกษาสุพรรณบุรี เขต 3 (สพป. สุพรรณบุรี เขต 3)",
+        academicYear: "2569",
+        latestNotice: "แจ้งเวียน สพป. สุพรรณบุรี เขต 3",
+        discordWebhookUrl: ""
+      },
+      documents: [],
+      announcements: [],
+      requests: [],
+      users: [],
+      logs: []
+    };
+
+    // UI Filters & Temp File State
+    let docCategoryFilter = "all";
+    let annFilter = "all";
+    let reqFilter = "all";
+    let docFilePayload = { data: "", name: "", mime: "" };
+    let reqFilePayload = { data: "", name: "", mime: "" };
+    let confirmCallback = null;
+
+    // ==================== API / DEMO MODE HELPERS ====================
+    function getApiUrl() {
+      return (localStorage.getItem(API_URL_KEY) || DEFAULT_API_URL || "").trim();
+    }
+
+    function isDemoMode() {
+      return !getApiUrl();
+    }
+
+    function setLoading(show, text = "กำลังดำเนินการ...") {
+      document.getElementById("loading-text").textContent = text;
+      document.getElementById("loading-overlay").classList.toggle("hidden", !show);
+    }
+
+    function getThaiDateTime() {
+      const d = new Date();
+      return d.toLocaleDateString("th-TH") + " " + d.toLocaleTimeString("th-TH", { hour12: false });
+    }
+
+    function escapeHTML(str = "") {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg, type = "success") {
+      const box = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const bg = type === "error" ? "bg-red-700" : type === "info" ? "bg-gray-800" : "bg-primary";
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl text-white text-xs sm:text-sm font-medium shadow-lg animate-fade-in ${bg}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    // ==================== DEMO DATABASE (localStorage) ====================
+    function initDemoDB() {
+      const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+      const initial = {
+        settings: { ...state.settings },
+        documents: [
+          { id: "doc-1", code: "ศธ 04178/ว01", title: "แบบฟอร์มใบลาป่วย ลากิจส่วนตัว และลาคลอดบุตร", category: "แบบฟอร์มขออนุญาต", fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", downloads: 12, createdAt: getThaiDateTime() },
+          { id: "doc-2", code: "คำสั่ง 14/2569", title: "คำสั่งโรงเรียน เรื่อง แต่งตั้งคณะกรรมการปฏิบัติหน้าที่เวรยาม", category: "คำสั่งโรงเรียน", fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", downloads: 7, createdAt: getThaiDateTime() }
+        ],
+        announcements: [
+          { id: "ann-1", title: "แจ้งเวียน สพป. สุพรรณบุรี เขต 3 เรื่อง การยื่นคำขอออนไลน์", content: "ขอความร่วมมือคุณครูทุกท่านยื่นคำขอไปราชการและติดตามสถานะผ่านระบบนี้", isPinned: true, author: "ฝ่ายธุรการ", createdAt: getThaiDateTime() }
+        ],
+        requests: [
+          { id: "req-1", reqCode: "REQ-2569-001", username: "teacher1", requesterName: "คุณครูตัวอย่าง", department: "กลุ่มสาระภาษาไทย", type: "ขออนุญาตไปราชการ", subject: "อบรมเชิงปฏิบัติการพัฒนาหลักสูตร", details: "วันที่ 20-21 พ.ค. 2569 ณ สพป.", attachmentUrl: "", status: "รอดำเนินการ", createdAt: getThaiDateTime() }
+        ],
+        users: [
+          { id: "usr-admin-1", username: "admin", password: "admin1234", fullName: "เจ้าหน้าที่ฝ่ายธุรการ", department: "ฝ่ายบริหารงานทั่วไป", role: "admin", status: "active", createdAt: getThaiDateTime() },
+          { id: "usr-teacher-1", username: "teacher1", password: "1234", fullName: "คุณครูตัวอย่าง", department: "กลุ่มสาระภาษาไทย", role: "teacher", status: "active", createdAt: getThaiDateTime() }
+        ],
+        logs: []
+      };
+      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(initial));
+      return initial;
+    }
+
+    function saveDemoDB(db) {
+      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(db));
+    }
+
+    function addDemoLog(db, user, action, details) {
+      db.logs.unshift({
+        id: "log-" + Date.now(),
+        timestamp: getThaiDateTime(),
+        username: user.username,
+        fullName: user.fullName,
+        role: user.role,
+        action,
+        details
+      });
+    }
+
+    // ==================== UNIFIED API CALL ====================
+    async function callApi(action, payload = {}, loadingText = "กำลังดำเนินการ...") {
+      if (isDemoMode()) {
+        return handleDemoApi(action, payload);
+      }
+      setLoading(true, loadingText);
+      try {
+        const res = await fetch(getApiUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action, auth: currentAuth, payload })
+        });
+        const json = await res.json();
+        if (json.status === "unauthorized") {
+          showToast(json.message || "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", "error");
+          return json;
+        }
+        if (json.status !== "success") {
+          showToast(json.message || "เกิดข้อผิดพลาด", "error");
+        }
+        return json;
+      } catch (err) {
+        showToast("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: " + err.message, "error");
+        return { status: "error", message: err.message };
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function handleDemoApi(action, payload) {
+      const db = initDemoDB();
+      const user = db.users.find(u => u.username === currentAuth?.username && u.password === currentAuth?.password);
+      if (!user) return { status: "unauthorized", message: "ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง" };
+      if (user.status !== "active") return { status: "unauthorized", message: "บัญชีนี้ถูกปิดการใช้งาน" };
+      const isAdmin = user.role === "admin";
+
+      if (action === "login") {
+        addDemoLog(db, user, "เข้าสู่ระบบ (Login)", `เข้าสู่ระบบโหมดทดสอบ (${user.role})`);
+        saveDemoDB(db);
+        return { status: "success", data: { user } };
+      }
+      if (action === "logout") {
+        addDemoLog(db, user, "ออกจากระบบ (Logout)", "ออกจากระบบเรียบร้อย");
+        saveDemoDB(db);
+        return { status: "success" };
+      }
+      if (action === "getAllData") {
+        return {
+          status: "success",
+          data: {
+            documents: db.documents,
+            announcements: db.announcements,
+            requests: isAdmin ? db.requests : db.requests.filter(r => r.username === user.username),
+            settings: db.settings,
+            users: isAdmin ? db.users : [],
+            logs: isAdmin ? db.logs : []
+          }
+        };
+      }
+      if (action === "downloadDocument") {
+        const doc = db.documents.find(d => d.id === payload.id);
+        if (doc) doc.downloads = (doc.downloads || 0) + 1;
+        addDemoLog(db, user, "ดาวน์โหลดเอกสาร", doc ? doc.title : payload.id);
+        saveDemoDB(db);
+        return { status: "success" };
+      }
+      if (action === "submitRequest") {
+        db.requests.unshift({
+          id: "req-" + Date.now(),
+          reqCode: payload.reqCode,
+          username: user.username,
+          requesterName: user.fullName,
+          department: user.department,
+          type: payload.type,
+          subject: payload.subject,
+          details: payload.details,
+          attachmentUrl: payload.attachmentUrl || "",
+          status: "รอดำเนินการ",
+          createdAt: getThaiDateTime()
+        });
+        addDemoLog(db, user, "ยื่นคำขอใหม่", `${payload.reqCode} | ${payload.subject}`);
+        saveDemoDB(db);
+        return { status: "success" };
+      }
+      if (!isAdmin) return { status: "forbidden", message: "เฉพาะฝ่ายธุรการเท่านั้น" };
+
+      if (action === "addDocument") {
+        db.documents.unshift({ id: "doc-" + Date.now(), ...payload, downloads: 0, createdAt: getThaiDateTime() });
+        addDemoLog(db, user, "เพิ่มเอกสารใหม่", payload.title);
+      } else if (action === "deleteDocument") {
+        db.documents = db.documents.filter(d => d.id !== payload.id);
+        addDemoLog(db, user, "ลบเอกสาร", payload.title || payload.id);
+      } else if (action === "addAnnouncement") {
+        db.announcements.unshift({ id: "ann-" + Date.now(), ...payload, author: user.fullName, createdAt: getThaiDateTime() });
+        addDemoLog(db, user, "เผยแพร่ประกาศใหม่", payload.title);
+      } else if (action === "togglePinAnnouncement") {
+        const a = db.announcements.find(x => x.id === payload.id);
+        if (a) a.isPinned = payload.isPinned;
+        addDemoLog(db, user, "ปรับสถานะปักหมุด", payload.title || payload.id);
+      } else if (action === "deleteAnnouncement") {
+        db.announcements = db.announcements.filter(a => a.id !== payload.id);
+        addDemoLog(db, user, "ลบประกาศ", payload.title || payload.id);
+      } else if (action === "updateRequestStatus") {
+        const r = db.requests.find(x => x.id === payload.id);
+        if (r) r.status = payload.status;
+        addDemoLog(db, user, "เปลี่ยนสถานะคำขอ", `${payload.reqCode} -> ${payload.status}`);
+      } else if (action === "deleteRequest") {
+        db.requests = db.requests.filter(r => r.id !== payload.id);
+        addDemoLog(db, user, "ลบคำขอ", payload.reqCode || payload.id);
+      } else if (action === "createUser") {
+        if (db.users.some(u => u.username.toLowerCase() === payload.username.toLowerCase())) {
+          return { status: "error", message: "Username นี้มีอยู่ในระบบแล้ว" };
+        }
+        db.users.push({ id: "usr-" + Date.now(), ...payload, status: "active", createdAt: getThaiDateTime() });
+        addDemoLog(db, user, "สร้างบัญชีผู้ใช้ใหม่", `${payload.fullName} (${payload.username})`);
+      } else if (action === "updateUser") {
+        const u = db.users.find(x => x.id === payload.id);
+        if (u) {
+          if (payload.password) u.password = payload.password;
+          u.fullName = payload.fullName;
+          u.department = payload.department;
+          u.role = payload.role;
+          u.status = payload.status;
+        }
+        addDemoLog(db, user, "แก้ไขบัญชีผู้ใช้", payload.username || payload.id);
+      } else if (action === "deleteUser") {
+        db.users = db.users.filter(u => u.id !== payload.id);
+        addDemoLog(db, user, "ลบบัญชีผู้ใช้", payload.username || payload.id);
+      } else if (action === "updateSettings") {
+        db.settings = { ...db.settings, ...payload };
+        addDemoLog(db, user, "อัปเดตการตั้งค่าระบบ", "บันทึกข้อมูลโรงเรียนและ Discord Webhook");
+      } else if (action === "testDiscordWebhook") {
+        return { status: "success", message: "โหมดทดสอบ: เชื่อมต่อ API จริงเพื่อส่งเข้า Discord" };
+      }
+
+      saveDemoDB(db);
+      return { status: "success" };
+    }
+
+    // ==================== AUTH & LOGIN ====================
+    function updateLoginModeUI() {
+      const demo = isDemoMode();
+      document.getElementById("login-mode-label").textContent = demo ? "โหมดทดสอบ (Demo)" : "เชื่อมต่อ Google Sheets";
+      document.getElementById("demo-hint-box").classList.toggle("hidden", !demo);
+    }
+
+    function fillDemoLogin(u, p) {
+      document.getElementById("login-username").value = u;
+      document.getElementById("login-password").value = p;
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById("login-password");
+      input.type = input.type === "password" ? "text" : "password";
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById("login-username").value.trim();
+      const password = document.getElementById("login-password").value;
+      currentAuth = { username, password };
+
+      const res = await callApi("login", {}, "กำลังตรวจสอบสิทธิ์เข้าสู่ระบบ...");
+      if (res.status !== "success") {
+        currentAuth = null;
+        return;
+      }
+
+      currentUser = res.data.user;
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+
+      applyRoleVisibility();
+      await refreshAllData(false);
+      switchTab("docs");
+      showToast(`ยินดีต้อนรับ ${currentUser.fullName}`);
+    }
+
+    async function handleLogout() {
+      await callApi("logout", {}, "กำลังออกจากระบบ...");
+      currentAuth = null;
+      currentUser = null;
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("login-screen").classList.remove("hidden");
+      document.getElementById("login-password").value = "";
+      updateLoginModeUI();
+      showToast("ออกจากระบบเรียบร้อยแล้ว", "info");
+    }
+
+    function applyRoleVisibility() {
+      const isAdmin = currentUser && currentUser.role === "admin";
+      document.querySelectorAll(".admin-only").forEach(el => {
+        el.classList.toggle("hidden", !isAdmin);
+      });
+
+      document.getElementById("header-user-name").textContent = currentUser.fullName;
+      const roleEl = document.getElementById("header-user-role");
+      roleEl.textContent = isAdmin ? "ธุรการ" : "คุณครู";
+      roleEl.className = `px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+        isAdmin ? "bg-primary text-white" : "bg-emerald-100 text-emerald-800"
+      }`;
+
+      document.getElementById("req-name").value = currentUser.fullName;
+      document.getElementById("req-dept").value = currentUser.department || "-";
+      document.getElementById("req-list-title").textContent = isAdmin ? "รายการคำขอของคุณครูทั้งหมด" : "รายการคำขอของฉัน";
+      document.getElementById("req-list-subtitle").textContent = isAdmin ? "สามารถกดเปลี่ยนสถานะคำขอได้ทันที" : "ติดตามสถานะคำขอที่คุณยื่นเข้าระบบ";
+    }
+
+    async function refreshAllData(showSuccess = false) {
+      const res = await callApi("getAllData", {}, "กำลังโหลดข้อมูลล่าสุด...");
+      if (res.status !== "success" || !res.data) return;
+      state = {
+        settings: { ...state.settings, ...(res.data.settings || {}) },
+        documents: res.data.documents || [],
+        announcements: res.data.announcements || [],
+        requests: res.data.requests || [],
+        users: res.data.users || [],
+        logs: res.data.logs || []
+      };
+      renderAll();
+      if (showSuccess) showToast("อัปเดตข้อมูลล่าสุดเรียบร้อยแล้ว");
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tab) {
+      const tabs = ["docs", "requests", "users", "logs", "settings"];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (!sec || !btn) return;
+        sec.classList.toggle("hidden", t !== tab);
+        if (t === tab) {
+          btn.classList.add("border-primary", "text-primary", "bg-primary-soft/30");
+          btn.classList.remove("border-transparent", "text-gray-500");
+        } else {
+          btn.classList.remove("border-primary", "text-primary", "bg-primary-soft/30");
+          btn.classList.add("border-transparent", "text-gray-500");
+        }
+      });
+    }
+
+    // ==================== RENDER ALL ====================
+    function renderAll() {
+      const s = state.settings;
+      document.title = `ระบบงานธุรการออนไลน์ | ${s.schoolName}`;
+      document.getElementById("header-school-badge").textContent = s.schoolName;
+      document.getElementById("header-school-sub").textContent = s.affiliation;
+      document.getElementById("hero-year-badge").textContent = `ศูนย์ประสานงานธุรการดิจิทัล • ปีการศึกษา ${s.academicYear}`;
+      document.getElementById("hero-greeting").textContent = `สวัสดี ${currentUser ? currentUser.fullName : ""}`;
+
+      // Settings Inputs
+      document.getElementById("set-school-name").value = s.schoolName || "";
+      document.getElementById("set-affiliation").value = s.affiliation || "";
+      document.getElementById("set-academic-year").value = s.academicYear || "";
+      document.getElementById("set-latest-notice").value = s.latestNotice || "";
+      document.getElementById("set-discord-webhook").value = s.discordWebhookUrl || "";
+      document.getElementById("set-api-url").value = getApiUrl();
+
+      // KPIs
+      const pending = state.requests.filter(r => r.status === "รอดำเนินการ" || r.status === "กำลังตรวจสอบ").length;
+      document.getElementById("kpi-docs").textContent = state.documents.length;
+      document.getElementById("kpi-pending").textContent = pending;
+      document.getElementById("kpi-announcements").textContent = state.announcements.length;
+      document.getElementById("nav-pending-badge").textContent = pending;
+
+      const sortedAnn = [...state.announcements].sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
+      document.getElementById("hero-latest-title").textContent = sortedAnn[0] ? sortedAnn[0].title : (s.latestNotice || "ยังไม่มีประกาศ");
+
+      setAnnFilter(annFilter);
+      setDocCategory(docCategoryFilter);
+      setReqFilter(reqFilter);
+      if (currentUser && currentUser.role === "admin") {
+        renderUsers();
+        renderLogs();
+      }
+    }
+
+    // ==================== ANNOUNCEMENTS ====================
+    function setAnnFilter(filter) {
+      annFilter = filter;
+      document.querySelectorAll(".ann-filter-btn").forEach(b => {
+        b.className = `ann-filter-btn px-3 py-1 rounded-lg text-xs font-medium ${b.dataset.annFilter === filter ? "bg-primary text-white" : "text-gray-600"}`;
+      });
+      renderAnnouncements();
+    }
+
+    function renderAnnouncements() {
+      const isAdmin = currentUser?.role === "admin";
+      const list = state.announcements
+        .filter(a => annFilter === "all" ? true : a.isPinned)
+        .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
+
+      document.getElementById("ann-count-badge").textContent = `${state.announcements.length} รายการ`;
+      const container = document.getElementById("announcements-list");
+
+      if (!list.length) {
+        container.innerHTML = `<div class="text-center py-6 text-xs text-gray-400 bg-cream-bg/60 rounded-xl">ยังไม่มีประกาศในระบบ</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(a => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border ${a.isPinned ? "bg-primary-soft/30 border-primary-border" : "bg-cream-bg/50 border-cream-border"}">
+          <div onclick="viewAnnouncement('${a.id}')" class="cursor-pointer flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${a.isPinned ? "bg-primary text-white" : "bg-emerald-100 text-emerald-700"}">${a.isPinned ? "ปักหมุดสำคัญ" : "แจ้งข่าวทั่วไป"}</span>
+              <span class="text-[11px] text-gray-400">${escapeHTML(a.createdAt)} • ${escapeHTML(a.author || "ฝ่ายธุรการ")}</span>
+            </div>
+            <h4 class="text-sm font-semibold text-gray-900 truncate">${escapeHTML(a.title)}</h4>
+            <p class="text-xs text-gray-500 line-clamp-1">${escapeHTML(a.content)}</p>
+          </div>
+          ${isAdmin ? `
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="togglePinAnnouncement('${a.id}')" class="px-2.5 py-1.5 rounded-lg border border-cream-border bg-white text-xs text-gray-600 hover:border-primary">${a.isPinned ? "ยกเลิกปักหมุด" : "ปักหมุด"}</button>
+              <button onclick="deleteAnnouncement('${a.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs hover:bg-red-100">ลบ</button>
+            </div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function openAnnModal() {
+      document.getElementById("ann-form").reset();
+      document.getElementById("ann-modal").classList.remove("hidden");
+    }
+
+    async function saveAnnouncement(e) {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById("ann-title").value.trim(),
+        content: document.getElementById("ann-content").value.trim(),
+        isPinned: document.getElementById("ann-pinned").value === "true"
+      };
+      const res = await callApi("addAnnouncement", payload, "กำลังเผยแพร่ประกาศ...");
+      if (res.status === "success") {
+        closeModal("ann-modal");
+        await refreshAllData();
+        showToast("เผยแพร่ประกาศเรียบร้อยแล้ว");
+      }
+    }
+
+    async function togglePinAnnouncement(id) {
+      const a = state.announcements.find(x => x.id === id);
+      if (!a) return;
+      const res = await callApi("togglePinAnnouncement", { id, title: a.title, isPinned: !a.isPinned }, "กำลังอัปเดต...");
+      if (res.status === "success") await refreshAllData();
+    }
+
+    function deleteAnnouncement(id) {
+      const a = state.announcements.find(x => x.id === id);
+      confirmAction("ลบประกาศ", `ต้องการลบประกาศ "${a?.title || ""}" ใช่หรือไม่?`, async () => {
+        const res = await callApi("deleteAnnouncement", { id, title: a?.title }, "กำลังลบประกาศ...");
+        if (res.status === "success") {
+          await refreshAllData();
+          showToast("ลบประกาศแล้ว");
+        }
+      });
+    }
+
+    function viewAnnouncement(id) {
+      const a = state.announcements.find(x => x.id === id);
+      if (!a) return;
+      const b = document.getElementById("ann-detail-badge");
+      b.textContent = a.isPinned ? "ปักหมุดสำคัญ" : "แจ้งข่าวทั่วไป";
+      b.className = `px-2.5 py-0.5 rounded-full text-xs font-medium ${a.isPinned ? "bg-primary text-white" : "bg-emerald-100 text-emerald-700"}`;
+      document.getElementById("ann-detail-title").textContent = a.title;
+      document.getElementById("ann-detail-meta").textContent = `${a.createdAt} • โดย ${a.author || "ฝ่ายธุรการ"}`;
+      document.getElementById("ann-detail-content").textContent = a.content;
+      document.getElementById("ann-detail-modal").classList.remove("hidden");
+    }
+
+    function openLatestAnnouncement() {
+      const sorted = [...state.announcements].sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
+      if (sorted[0]) viewAnnouncement(sorted[0].id);
+    }
+
+    // ==================== DOCUMENTS ====================
+    function setDocCategory(cat) {
+      docCategoryFilter = cat;
+      document.querySelectorAll(".cat-pill").forEach(b => {
+        b.className = `cat-pill px-3 py-1.5 rounded-xl text-xs font-medium transition ${b.dataset.cat === cat ? "bg-primary text-white" : "bg-cream-muted text-gray-600 hover:bg-cream-border"}`;
+      });
+      renderDocuments();
+    }
+
+    function renderDocuments() {
+      const isAdmin = currentUser?.role === "admin";
+      const q = document.getElementById("doc-search-input").value.trim().toLowerCase();
+      const filtered = state.documents.filter(d => {
+        if (docCategoryFilter !== "all" && d.category !== docCategoryFilter) return false;
+        if (q) return `${d.code} ${d.title} ${d.category}`.toLowerCase().includes(q);
+        return true;
+      });
+
+      const container = document.getElementById("documents-container");
+      if (!filtered.length) {
+        container.innerHTML = `<div class="text-center py-10 text-xs text-gray-400 bg-cream-bg/60 rounded-xl">ไม่พบเอกสารที่ค้นหา</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${filtered.map(d => `
+            <div class="flex flex-col justify-between bg-cream-bg/50 hover:bg-white rounded-2xl border border-cream-border hover:border-primary-border p-4 transition">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-primary-soft text-primary">${escapeHTML(d.code)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] bg-white border border-cream-border text-gray-600">${escapeHTML(d.category)}</span>
+                </div>
+                <h4 class="text-sm font-bold text-gray-900 line-clamp-2">${escapeHTML(d.title)}</h4>
+              </div>
+              <div class="mt-4 pt-3 border-t border-cream-border space-y-2.5">
+                <div class="flex justify-between text-[11px] text-gray-400">
+                  <span>${escapeHTML(d.createdAt)}</span>
+                  <span>ดาวน์โหลด ${d.downloads || 0} ครั้ง</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="downloadDoc('${d.id}')" class="flex-1 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium transition">เปิด / ดาวน์โหลด</button>
+                  ${isAdmin ? `<button onclick="deleteDocument('${d.id}')" class="px-3 py-2 rounded-xl bg-red-50 text-red-600 text-xs hover:bg-red-100">ลบ</button>` : ""}
+                </div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function openDocModal() {
+      document.getElementById("doc-form").reset();
+      docFilePayload = { data: "", name: "", mime: "" };
+      document.getElementById("doc-modal").classList.remove("hidden");
+    }
+
+    function handleDocFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        showToast("ไฟล์ต้องมีขนาดไม่เกิน 5MB", "error");
+        e.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        docFilePayload = {
+          data: (ev.target.result || "").split(",")[1] || "",
+          name: file.name,
+          mime: file.type || "application/octet-stream"
+        };
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveDocument(e) {
+      e.preventDefault();
+      const payload = {
+        code: document.getElementById("doc-code").value.trim(),
+        title: document.getElementById("doc-title").value.trim(),
+        category: document.getElementById("doc-category").value,
+        fileUrl: document.getElementById("doc-url-input").value.trim(),
+        fileData: docFilePayload.data,
+        fileName: docFilePayload.name,
+        mimeType: docFilePayload.mime
+      };
+      const res = await callApi("addDocument", payload, "กำลังบันทึกและอัปโหลดเอกสาร...");
+      if (res.status === "success") {
+        closeModal("doc-modal");
+        await refreshAllData();
+        showToast("เพิ่มเอกสารเรียบร้อยแล้ว");
+      }
+    }
+
+    async function downloadDoc(id) {
+      const doc = state.documents.find(d => d.id === id);
+      if (!doc) return;
+      if (doc.fileUrl) window.open(doc.fileUrl, "_blank", "noopener,noreferrer");
+      await callApi("downloadDocument", { id, title: doc.title }, "กำลังบันทึกประวัติการดาวน์โหลด...");
+      await refreshAllData(false);
+    }
+
+    function deleteDocument(id) {
+      const doc = state.documents.find(d => d.id === id);
+      confirmAction("ลบเอกสาร", `ต้องการลบเอกสาร "${doc?.title || ""}" ใช่หรือไม่?`, async () => {
+        const res = await callApi("deleteDocument", { id, title: doc?.title }, "กำลังลบเอกสาร...");
+        if (res.status === "success") {
+          await refreshAllData();
+          showToast("ลบเอกสารเรียบร้อยแล้ว");
+        }
+      });
+    }
+
+    // ==================== REQUESTS ====================
+    function handleReqFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        showToast("ไฟล์แนบต้องไม่เกิน 5MB", "error");
+        e.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        reqFilePayload = {
+          data: (ev.target.result || "").split(",")[1] || "",
+          name: file.name,
+          mime: file.type || "application/octet-stream"
+        };
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function submitRequest(e) {
+      e.preventDefault();
+      const nextNum = String(state.requests.length + 1).padStart(3, "0");
+      const reqCode = `REQ-${state.settings.academicYear}-${nextNum}`;
+      const payload = {
+        reqCode,
+        type: document.getElementById("req-type").value,
+        subject: document.getElementById("req-subject").value.trim(),
+        details: document.getElementById("req-details").value.trim(),
+        attachmentUrl: document.getElementById("req-attachment").value.trim(),
+        fileData: reqFilePayload.data,
+        fileName: reqFilePayload.name,
+        mimeType: reqFilePayload.mime
+      };
+      const res = await callApi("submitRequest", payload, "กำลังส่งคำขอเข้าระบบ...");
+      if (res.status === "success") {
+        document.getElementById("request-form").reset();
+        reqFilePayload = { data: "", name: "", mime: "" };
+        applyRoleVisibility();
+        await refreshAllData();
+        showToast(`ส่งคำขอสำเร็จ! รหัส: ${reqCode}`);
+      }
+    }
+
+    function setReqFilter(status) {
+      reqFilter = status;
+      document.querySelectorAll(".req-filter-btn").forEach(b => {
+        b.className = `req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium ${b.dataset.reqFilter === status ? "bg-primary text-white" : "bg-cream-muted text-gray-600"}`;
+      });
+      renderRequests();
+    }
+
+    function getStatusClass(st) {
+      if (st === "รอดำเนินการ") return "bg-amber-100 text-amber-800 border-amber-200";
+      if (st === "กำลังตรวจสอบ") return "bg-blue-100 text-blue-800 border-blue-200";
+      if (st === "อนุมัติแล้ว" || st === "ดำเนินการเสร็จสิ้น") return "bg-emerald-100 text-emerald-800 border-emerald-200";
+      if (st === "ไม่อนุมัติ") return "bg-red-100 text-red-800 border-red-200";
+      return "bg-gray-100 text-gray-700 border-gray-200";
+    }
+
+    function renderRequests() {
+      const isAdmin = currentUser?.role === "admin";
+      const q = document.getElementById("req-search").value.trim().toLowerCase();
+      const filtered = state.requests.filter(r => {
+        if (reqFilter !== "all" && r.status !== reqFilter) return false;
+        if (q) return `${r.reqCode} ${r.requesterName} ${r.subject} ${r.type}`.toLowerCase().includes(q);
+        return true;
+      });
+
+      const container = document.getElementById("requests-list");
+      if (!filtered.length) {
+        container.innerHTML = `<div class="text-center py-8 text-xs text-gray-400 bg-cream-bg/60 rounded-xl">ยังไม่มีรายการคำขอ</div>`;
+        return;
+      }
+
+      const statuses = ["รอดำเนินการ", "กำลังตรวจสอบ", "อนุมัติแล้ว", "ดำเนินการเสร็จสิ้น", "ไม่อนุมัติ"];
+      container.innerHTML = filtered.map(r => `
+        <div class="p-4 rounded-xl border border-cream-border bg-cream-bg/40 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-primary-soft text-primary">${escapeHTML(r.reqCode)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] bg-white border border-cream-border text-gray-600">${escapeHTML(r.type)}</span>
+              <span class="text-[11px] text-gray-400">${escapeHTML(r.createdAt)}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              ${isAdmin ? `
+                <select onchange="updateRequestStatus('${r.id}', '${escapeHTML(r.reqCode)}', this.value)" class="text-xs font-medium px-2.5 py-1 rounded-lg border ${getStatusClass(r.status)}">
+                  ${statuses.map(st => `<option value="${st}" ${r.status === st ? "selected" : ""} class="bg-white text-gray-800">${st}</option>`).join("")}
+                </select>
+                <button onclick="deleteRequest('${r.id}', '${escapeHTML(r.reqCode)}')" class="px-2 py-1 rounded-lg bg-red-50 text-red-600 text-xs hover:bg-red-100">ลบ</button>
+              ` : `
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-lg border ${getStatusClass(r.status)}">${escapeHTML(r.status)}</span>
+              `}
+            </div>
+          </div>
+          <div class="text-sm font-semibold text-gray-900">${escapeHTML(r.subject)}</div>
+          <div class="text-xs text-gray-500">ผู้ยื่น: ${escapeHTML(r.requesterName)} (${escapeHTML(r.department)})</div>
+          <p class="text-xs text-gray-600 bg-white p-2.5 rounded-lg border border-cream-border">${escapeHTML(r.details)}</p>
+          ${r.attachmentUrl ? `<a href="${escapeHTML(r.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-medium text-primary hover:underline">เปิดไฟล์แนบประกอบ &rarr;</a>` : ""}
+        </div>
+      `).join("");
+    }
+
+    async function updateRequestStatus(id, reqCode, status) {
+      const res = await callApi("updateRequestStatus", { id, reqCode, status }, "กำลังอัปเดตสถานะ...");
+      if (res.status === "success") {
+        await refreshAllData();
+        showToast(`อัปเดตสถานะ ${reqCode} เป็น "${status}" แล้ว`);
+      }
+    }
+
+    function deleteRequest(id, reqCode) {
+      confirmAction("ลบคำขอ", `ต้องการลบคำขอ ${reqCode} ใช่หรือไม่?`, async () => {
+        const res = await callApi("deleteRequest", { id, reqCode }, "กำลังลบคำขอ...");
+        if (res.status === "success") {
+          await refreshAllData();
+          showToast("ลบคำขอแล้ว");
+        }
+      });
+    }
+
+    // ==================== ADMIN: USERS ====================
+    function renderUsers() {
+      const tbody = document.getElementById("users-table-body");
+      if (!state.users.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-xs text-gray-400">ยังไม่มีข้อมูลผู้ใช้งาน</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.users.map(u => `
+        <tr class="hover:bg-cream-bg/50">
+          <td class="py-3 px-4 font-semibold text-gray-900">${escapeHTML(u.username)}</td>
+          <td class="py-3 px-4">${escapeHTML(u.fullName)}</td>
+          <td class="py-3 px-4 text-xs text-gray-600">${escapeHTML(u.department)}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${u.role === "admin" ? "bg-primary-soft text-primary" : "bg-blue-50 text-blue-700"}">
+              ${u.role === "admin" ? "ธุรการ" : "คุณครู"}
+            </span>
+          </td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${u.status === "active" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}">
+              ${u.status === "active" ? "ใช้งานปกติ" : "ปิดใช้งาน"}
+            </span>
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+            <button onclick="openUserModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-cream-muted hover:bg-cream-border text-xs font-medium text-gray-700">แก้ไข</button>
+            ${u.id !== currentUser.id ? `<button onclick="deleteUser('${u.id}', '${escapeHTML(u.username)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-medium text-red-600">ลบ</button>` : ""}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function openUserModal(editId = "") {
+      document.getElementById("user-form").reset();
+      document.getElementById("usr-edit-id").value = editId;
+      const uInput = document.getElementById("usr-username");
+      const pwInput = document.getElementById("usr-password");
+
+      if (editId) {
+        const u = state.users.find(x => x.id === editId);
+        if (!u) return;
+        document.getElementById("user-modal-title").textContent = "แก้ไขบัญชีผู้ใช้งาน";
+        uInput.value = u.username;
+        uInput.readOnly = true;
+        pwInput.required = false;
+        document.getElementById("usr-pw-hint").textContent = "(เว้นว่างหากไม่เปลี่ยนรหัส)";
+        document.getElementById("usr-fullname").value = u.fullName;
+        document.getElementById("usr-department").value = u.department;
+        document.getElementById("usr-role").value = u.role;
+        document.getElementById("usr-status").value = u.status;
+      } else {
+        document.getElementById("user-modal-title").textContent = "สร้างบัญชีผู้ใช้งานใหม่";
+        uInput.readOnly = false;
+        pwInput.required = true;
+        document.getElementById("usr-pw-hint").textContent = "*";
+      }
+      document.getElementById("user-modal").classList.remove("hidden");
+    }
+
+    async function saveUser(e) {
+      e.preventDefault();
+      const editId = document.getElementById("usr-edit-id").value;
+      const payload = {
+        id: editId,
+        username: document.getElementById("usr-username").value.trim(),
+        password: document.getElementById("usr-password").value.trim(),
+        fullName: document.getElementById("usr-fullname").value.trim(),
+        department: document.getElementById("usr-department").value.trim(),
+        role: document.getElementById("usr-role").value,
+        status: document.getElementById("usr-status").value
+      };
+      const action = editId ? "updateUser" : "createUser";
+      const res = await callApi(action, payload, "กำลังบันทึกบัญชีผู้ใช้งาน...");
+      if (res.status === "success") {
+        closeModal("user-modal");
+        await refreshAllData();
+        showToast(editId ? "อัปเดตบัญชีผู้ใช้แล้ว" : "สร้างบัญชีผู้ใช้ใหม่เรียบร้อยแล้ว");
+      }
+    }
+
+    function deleteUser(id, username) {
+      confirmAction("ลบบัญชีผู้ใช้งาน", `ต้องการลบบัญชี "${username}" ใช่หรือไม่?`, async () => {
+        const res = await callApi("deleteUser", { id, username }, "กำลังลบบัญชี...");
+        if (res.status === "success") {
+          await refreshAllData();
+          showToast("ลบบัญชีผู้ใช้งานแล้ว");
+        }
+      });
+    }
+
+    // ==================== ADMIN: LOGS ====================
+    function renderLogs() {
+      const q = document.getElementById("log-search").value.trim().toLowerCase();
+      const list = state.logs.filter(l => {
+        if (!q) return true;
+        return `${l.username} ${l.fullName} ${l.action} ${l.details}`.toLowerCase().includes(q);
+      });
+      const tbody = document.getElementById("logs-table-body");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-gray-400">ยังไม่มีประวัติการใช้งาน</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(l => `
+        <tr class="hover:bg-cream-bg/50">
+          <td class="py-2.5 px-4 whitespace-nowrap text-gray-500">${escapeHTML(l.timestamp)}</td>
+          <td class="py-2.5 px-4 font-medium text-gray-900">${escapeHTML(l.fullName)} <span class="text-gray-400">(${escapeHTML(l.username)})</span></td>
+          <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${l.role === "admin" ? "bg-primary-soft text-primary" : "bg-blue-50 text-blue-700"}">${escapeHTML(l.role)}</span></td>
+          <td class="py-2.5 px-4 font-semibold text-gray-800">${escapeHTML(l.action)}</td>
+          <td class="py-2.5 px-4 text-gray-600">${escapeHTML(l.details)}</td>
+        </tr>
+      `).join("");
+    }
+
+    // ==================== ADMIN: SETTINGS & DISCORD ====================
+    async function saveSettings(e) {
+      e.preventDefault();
+      const payload = {
+        schoolName: document.getElementById("set-school-name").value.trim(),
+        affiliation: document.getElementById("set-affiliation").value.trim(),
+        academicYear: document.getElementById("set-academic-year").value.trim(),
+        latestNotice: document.getElementById("set-latest-notice").value.trim(),
+        discordWebhookUrl: document.getElementById("set-discord-webhook").value.trim()
+      };
+      const res = await callApi("updateSettings", payload, "กำลังบันทึกการตั้งค่า...");
+      if (res.status === "success") {
+        await refreshAllData();
+        showToast("บันทึกการตั้งค่าเรียบร้อยแล้ว");
+      }
+    }
+
+    async function testDiscord() {
+      const url = document.getElementById("set-discord-webhook").value.trim();
+      if (!url) {
+        showToast("กรุณากรอก Discord Webhook URL ก่อนทดสอบ", "error");
+        return;
+      }
+      const res = await callApi("testDiscordWebhook", { discordWebhookUrl: url }, "กำลังส่งข้อความทดสอบเข้า Discord...");
+      if (res.status === "success") {
+        showToast(res.message || "ส่งแจ้งเตือนทดสอบเข้า Discord เรียบร้อยแล้ว!");
+      }
+    }
+
+    // ==================== API URL MODALS ====================
+    function openApiModal() {
+      document.getElementById("modal-api-url").value = getApiUrl();
+      document.getElementById("api-modal").classList.remove("hidden");
+    }
+
+    function saveApiUrlFromModal() {
+      const val = document.getElementById("modal-api-url").value.trim();
+      if (val) localStorage.setItem(API_URL_KEY, val);
+      else localStorage.removeItem(API_URL_KEY);
+      closeModal("api-modal");
+      updateLoginModeUI();
+      showToast(val ? "บันทึก API URL เรียบร้อยแล้ว" : "สลับเป็นโหมดทดสอบ (Demo Mode)", "info");
+    }
+
+    function saveApiUrlFromSettings() {
+      const val = document.getElementById("set-api-url").value.trim();
+      if (val) localStorage.setItem(API_URL_KEY, val);
+      else localStorage.removeItem(API_URL_KEY);
+      showToast("บันทึก API URL แล้ว กรุณาเข้าสู่ระบบใหม่อีกครั้ง", "info");
+    }
+
+    function clearApiUrl() {
+      localStorage.removeItem(API_URL_KEY);
+      document.getElementById("set-api-url").value = "";
+      showToast("สลับเป็นโหมดทดสอบ (Demo Mode) แล้ว", "info");
+    }
+
+    // ==================== MODAL UTILITIES ====================
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function confirmAction(title, msg, onOk) {
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-message").textContent = msg;
+      confirmCallback = onOk;
+      document.getElementById("confirm-modal").classList.remove("hidden");
+    }
+
+    document.getElementById("confirm-ok-btn").addEventListener("click", () => {
+      closeModal("confirm-modal");
+      if (typeof confirmCallback === "function") {
+        const fn = confirmCallback;
+        confirmCallback = null;
+        fn();
+      }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      updateLoginModeUI();
+    });
+  </script>
+</body>
+</html>
