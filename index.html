@@ -63,14 +63,25 @@
 
   <!-- ==================== GLOBAL LOADING OVERLAY ==================== -->
   <div id="loading-overlay" class="hidden fixed inset-0 z-[70] bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-cream-border shadow-xl px-6 py-5 flex items-center gap-3.5 animate-fade-in">
-      <svg class="w-6 h-6 text-primary animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-      </svg>
-      <div>
-        <p id="loading-text" class="text-sm font-semibold text-gray-900">กำลังดำเนินการ...</p>
-        <p class="text-xs text-gray-500">โปรดรอสักครู่</p>
+    <div class="bg-white rounded-2xl border border-cream-border shadow-xl px-6 py-5 w-full max-w-sm space-y-3 animate-fade-in">
+      <div class="flex items-center gap-3.5">
+        <svg class="w-6 h-6 text-primary animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <div class="min-w-0 flex-1">
+          <p id="loading-text" class="text-sm font-semibold text-gray-900 truncate">กำลังดำเนินการ...</p>
+          <p id="loading-subtext" class="text-xs text-gray-500">โปรดรอสักครู่</p>
+        </div>
+      </div>
+      <div id="upload-progress-wrap" class="hidden space-y-1.5">
+        <div class="w-full h-2 rounded-full bg-cream-muted overflow-hidden">
+          <div id="upload-progress-bar" class="h-full bg-primary rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="flex justify-between text-[11px] text-gray-500">
+          <span>ความคืบหน้าการอัปโหลด</span>
+          <span id="upload-progress-pct" class="font-semibold text-primary">0%</span>
+        </div>
       </div>
     </div>
   </div>
@@ -356,12 +367,27 @@
               </div>
 
               <div>
-                <label class="block text-xs font-medium text-gray-700 mb-1">แนบไฟล์ (สูงสุด 5MB) หรือวางลิงก์</label>
-                <input id="req-file" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onchange="handleReqFileSelect(event)" class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-primary-soft file:text-primary mb-2" />
-                <input id="req-attachment" type="url" placeholder="หรือวางลิงก์ Google Drive / URL..." class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-xs font-medium text-gray-700">แนบไฟล์หลายไฟล์ (สูงสุด 10MB/ไฟล์)</label>
+                  <span id="req-files-count" class="hidden px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary-soft text-primary">เลือกแล้ว 0 ไฟล์</span>
+                </div>
+                <div
+                  id="req-dropzone"
+                  onclick="document.getElementById('req-file').click()"
+                  ondragover="handleDragOver(event, 'req-dropzone')"
+                  ondragleave="handleDragLeave(event, 'req-dropzone')"
+                  ondrop="handleDrop(event, 'req')"
+                  class="cursor-pointer rounded-xl border-2 border-dashed border-cream-border hover:border-primary bg-cream-bg/50 p-4 text-center transition mb-2"
+                >
+                  <input id="req-file" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg" onchange="handleMultiFileSelect(event, 'req')" class="hidden" />
+                  <p class="text-xs font-medium text-gray-700">คลิกเลือกไฟล์ หรือลากไฟล์มาวางที่นี่ (เลือกเพิ่มสะสมได้หลายไฟล์)</p>
+                  <p class="text-[11px] text-gray-400 mt-0.5">รองรับ PDF, Word, Excel, รูปภาพ • สูงสุด 10 MB ต่อไฟล์</p>
+                </div>
+                <div id="req-files-list" class="space-y-1.5 mb-2"></div>
+                <input id="req-attachment" type="url" placeholder="หรือวางลิงก์ Google Drive / URL เพิ่มเติม..." class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
               </div>
 
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-medium shadow-sm transition">
+              <button id="req-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium shadow-sm transition">
                 ส่งคำขอเข้าระบบ
               </button>
             </form>
@@ -371,10 +397,10 @@
           <div class="lg:col-span-7 bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-cream-border">
               <div>
-                <h2 id="req-list-title" class="text-base sm:text-lg font-bold text-gray-900">รายการคำขอ</h2>
-                <p id="req-list-subtitle" class="text-xs text-gray-500 mt-0.5"></p>
+                <h2 id="req-list-title" class="text-base sm:text-lg font-bold text-gray-900">รายการคำขอของฉัน</h2>
+                <p id="req-list-subtitle" class="text-xs text-gray-500 mt-0.5">ติดตามสถานะคำขอที่คุณยื่นเข้าระบบ</p>
               </div>
-              <input id="req-search" type="text" oninput="renderRequests()" placeholder="ค้นหารหัส ชื่อ หรือเรื่อง..." class="sm:w-52 px-3.5 py-2 rounded-xl bg-cream-bg/70 border border-cream-border text-xs focus:outline-none focus:border-primary" />
+              <input id="req-search" type="text" oninput="renderRequests()" placeholder="ค้นหารหัสคำขอ / เรื่อง..." class="sm:w-56 px-3.5 py-2 rounded-xl bg-cream-bg/70 border border-cream-border text-xs focus:outline-none focus:border-primary" />
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
@@ -382,7 +408,7 @@
               <button onclick="setReqFilter('รอดำเนินการ')" data-req-filter="รอดำเนินการ" class="req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium">รอดำเนินการ</button>
               <button onclick="setReqFilter('กำลังตรวจสอบ')" data-req-filter="กำลังตรวจสอบ" class="req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium">กำลังตรวจสอบ</button>
               <button onclick="setReqFilter('อนุมัติแล้ว')" data-req-filter="อนุมัติแล้ว" class="req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium">อนุมัติแล้ว</button>
-              <button onclick="setReqFilter('ดำเนินการเสร็จสิ้น')" data-req-filter="ดำเนินการเสร็จสิ้น" class="req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium">ดำเนินการเสร็จสิ้น</button>
+              <button onclick="setReqFilter('ดำเนินการเสร็จสิ้น')" data-req-filter="ดำเนินการเสร็จสิ้น" class="req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium">เสร็จสิ้น</button>
               <button onclick="setReqFilter('ไม่อนุมัติ')" data-req-filter="ไม่อนุมัติ" class="req-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium">ไม่อนุมัติ</button>
             </div>
 
@@ -391,57 +417,57 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3 (ADMIN): จัดการผู้ใช้งาน (Users) ==================== -->
+      <!-- ==================== TAB 3: จัดการผู้ใช้งาน (ADMIN ONLY) ==================== -->
       <section id="tab-users" class="hidden space-y-6">
         <div class="bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-cream-border">
             <div>
-              <h2 class="text-lg font-bold text-gray-900">จัดการบัญชีผู้ใช้งาน (คุณครู / ฝ่ายธุรการ)</h2>
-              <p class="text-xs text-gray-500 mt-0.5">เฉพาะฝ่ายธุรการเท่านั้นที่สามารถสร้าง แก้ไข หรือปิดการใช้งานบัญชีได้</p>
+              <h2 class="text-base sm:text-lg font-bold text-gray-900">จัดการบัญชีผู้ใช้งาน (Users)</h2>
+              <p class="text-xs text-gray-500 mt-0.5">เฉพาะฝ่ายธุรการเท่านั้นที่สามารถสร้าง แก้ไข หรือปิดการใช้งานบัญชีคุณครูได้</p>
             </div>
-            <button onclick="openUserModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-medium shadow-sm transition">
+            <button onclick="openUserModal()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium shadow-sm transition">
               + สร้างบัญชีผู้ใช้ใหม่
             </button>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-cream-border">
+          <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
               <thead>
-                <tr class="bg-cream-muted/80 text-xs font-semibold text-gray-600 border-b border-cream-border">
-                  <th class="py-3 px-4">Username</th>
-                  <th class="py-3 px-4">ชื่อ-นามสกุล</th>
-                  <th class="py-3 px-4">กลุ่มสาระ / ฝ่าย</th>
-                  <th class="py-3 px-4">บทบาท</th>
-                  <th class="py-3 px-4">สถานะ</th>
-                  <th class="py-3 px-4 text-right">จัดการ</th>
+                <tr class="border-b border-cream-border bg-cream-bg/70 text-xs text-gray-600">
+                  <th class="py-3 px-4 font-semibold">Username</th>
+                  <th class="py-3 px-4 font-semibold">ชื่อ-นามสกุล</th>
+                  <th class="py-3 px-4 font-semibold">กลุ่มสาระ / ฝ่าย</th>
+                  <th class="py-3 px-4 font-semibold">บทบาท</th>
+                  <th class="py-3 px-4 font-semibold">สถานะ</th>
+                  <th class="py-3 px-4 font-semibold text-right">จัดการ</th>
                 </tr>
               </thead>
-              <tbody id="users-table-body" class="divide-y divide-cream-border"></tbody>
+              <tbody id="users-table-body" class="divide-y divide-cream-border text-xs sm:text-sm"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- ==================== TAB 4 (ADMIN): ประวัติการใช้งาน (Logs) ==================== -->
+      <!-- ==================== TAB 4: ประวัติการใช้งาน (ADMIN ONLY) ==================== -->
       <section id="tab-logs" class="hidden space-y-6">
         <div class="bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-cream-border">
             <div>
-              <h2 class="text-lg font-bold text-gray-900">ประวัติการใช้งานระบบ (Activity Logs)</h2>
-              <p class="text-xs text-gray-500 mt-0.5">บันทึกการเข้าสู่ระบบและการกระทำทั้งหมด พร้อมส่งแจ้งเตือนเข้า Discord Webhook อัตโนมัติ</p>
+              <h2 class="text-base sm:text-lg font-bold text-gray-900">ประวัติการใช้งานระบบ (Activity Logs)</h2>
+              <p class="text-xs text-gray-500 mt-0.5">บันทึกทุกการเข้าสู่ระบบและกิจกรรม พร้อมส่งแจ้งเตือนเข้า Discord Webhook อัตโนมัติ</p>
             </div>
-            <input id="log-search" type="text" oninput="renderLogs()" placeholder="ค้นหาผู้ใช้ การกระทำ หรือรายละเอียด..." class="sm:w-64 px-3.5 py-2 rounded-xl bg-cream-bg/70 border border-cream-border text-xs focus:outline-none focus:border-primary" />
+            <input id="log-search" type="text" oninput="renderLogs()" placeholder="ค้นหาผู้ใช้ กิจกรรม รายละเอียด..." class="sm:w-64 px-3.5 py-2 rounded-xl bg-cream-bg/70 border border-cream-border text-xs focus:outline-none focus:border-primary" />
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-cream-border">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
               <thead>
-                <tr class="bg-cream-muted/80 text-xs font-semibold text-gray-600 border-b border-cream-border">
-                  <th class="py-3 px-4">วันเวลา</th>
-                  <th class="py-3 px-4">ผู้ใช้งาน</th>
-                  <th class="py-3 px-4">บทบาท</th>
-                  <th class="py-3 px-4">การกระทำ</th>
-                  <th class="py-3 px-4">รายละเอียด</th>
+                <tr class="border-b border-cream-border bg-cream-bg/70 text-gray-600">
+                  <th class="py-3 px-4 font-semibold">วันเวลา</th>
+                  <th class="py-3 px-4 font-semibold">ผู้ใช้งาน</th>
+                  <th class="py-3 px-4 font-semibold">บทบาท</th>
+                  <th class="py-3 px-4 font-semibold">กิจกรรม</th>
+                  <th class="py-3 px-4 font-semibold">รายละเอียด</th>
                 </tr>
               </thead>
               <tbody id="logs-table-body" class="divide-y divide-cream-border"></tbody>
@@ -450,90 +476,92 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 5 (ADMIN): ตั้งค่าระบบและ Discord ==================== -->
+      <!-- ==================== TAB 5: ตั้งค่าระบบและ Discord (ADMIN ONLY) ==================== -->
       <section id="tab-settings" class="hidden space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <!-- School & Discord Form -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- School & Discord Settings -->
           <div class="lg:col-span-7 bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6">
             <div class="pb-3.5 border-b border-cream-border mb-4">
-              <h2 class="text-lg font-bold text-gray-900">ตั้งค่าโรงเรียนและ Discord Webhook</h2>
-              <p class="text-xs text-gray-500 mt-0.5">บันทึกข้อมูลลงชีต Settings บน Google Sheets</p>
+              <h2 class="text-base sm:text-lg font-bold text-gray-900">ตั้งค่าข้อมูลโรงเรียนและ Discord Webhook</h2>
+              <p class="text-xs text-gray-500 mt-0.5">ข้อมูลนี้จะถูกบันทึกลงแท็บ Settings ใน Google Sheets</p>
             </div>
 
             <form onsubmit="saveSettings(event)" class="space-y-4">
-              <div>
-                <label class="block text-xs font-medium text-gray-700 mb-1">ชื่อโรงเรียน</label>
-                <input id="set-school-name" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-gray-700 mb-1">สังกัด / เขตพื้นที่</label>
-                <input id="set-affiliation" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label class="block text-xs font-medium text-gray-700 mb-1">ปีการศึกษา</label>
-                  <input id="set-academic-year" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
+                  <label class="block text-xs font-medium text-gray-700 mb-1">ชื่อโรงเรียน</label>
+                  <input id="set-school-name" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
                 </div>
                 <div>
-                  <label class="block text-xs font-medium text-gray-700 mb-1">ข้อความประกาศล่าสุด (ค่าเริ่มต้น)</label>
-                  <input id="set-latest-notice" type="text" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
+                  <label class="block text-xs font-medium text-gray-700 mb-1">ปีการศึกษา</label>
+                  <input id="set-academic-year" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
                 </div>
               </div>
 
-              <div class="pt-2 border-t border-cream-border space-y-2">
-                <label class="block text-xs font-semibold text-indigo-700">Discord Webhook URL (สำหรับแจ้งเตือน Log)</label>
-                <input id="set-discord-webhook" type="url" placeholder="https://discord.com/api/webhooks/..." class="w-full px-3.5 py-2 rounded-xl bg-indigo-50/40 border border-indigo-200 text-sm focus:outline-none focus:border-indigo-500" />
-                <div class="flex flex-wrap items-center gap-2 pt-1">
-                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-medium shadow-sm transition">
-                    บันทึกการตั้งค่าทั้งหมด
-                  </button>
-                  <button type="button" onclick="testDiscord()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium shadow-sm transition">
-                    ทดสอบส่งแจ้งเตือนเข้า Discord
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">สังกัด / สำนักงานเขตพื้นที่การศึกษา</label>
+                <input id="set-affiliation" type="text" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-gray-700 mb-1">ข้อความประกาศล่าสุด (กรณีไม่มีประกาศปักหมุด)</label>
+                <input id="set-latest-notice" type="text" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
+              </div>
+
+              <div class="pt-3 border-t border-cream-border space-y-2">
+                <label class="block text-xs font-semibold text-indigo-700">Discord Webhook URL (สำหรับรับแจ้งเตือน Log อัตโนมัติ)</label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input id="set-discord-webhook" type="url" placeholder="https://discord.com/api/webhooks/..." class="flex-1 px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
+                  <button type="button" onclick="testDiscord()" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition shrink-0">
+                    ทดสอบส่ง Discord
                   </button>
                 </div>
+              </div>
+
+              <div class="pt-2">
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-medium shadow-sm transition">
+                  บันทึกการตั้งค่าทั้งหมด
+                </button>
               </div>
             </form>
           </div>
 
-          <!-- API URL Settings Card -->
+          <!-- API Connection Card -->
           <div class="lg:col-span-5 bg-white rounded-2xl border border-cream-border shadow-soft p-5 sm:p-6 space-y-4">
             <div class="pb-3.5 border-b border-cream-border">
-              <h2 class="text-base font-bold text-gray-900">การเชื่อมต่อ Google Apps Script</h2>
-              <p class="text-xs text-gray-500 mt-0.5">ตั้งค่า Web App URL สำหรับเชื่อมต่อฐานข้อมูลจริง</p>
+              <h2 class="text-base sm:text-lg font-bold text-gray-900">เชื่อมต่อ Google Apps Script API</h2>
+              <p class="text-xs text-gray-500 mt-0.5">วาง Web App URL ที่ได้จากการ Deploy ไฟล์ Code.gs</p>
             </div>
-            <div class="space-y-2">
-              <label class="block text-xs font-medium text-gray-700">Google Apps Script Web App URL</label>
-              <input id="set-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm focus:outline-none focus:border-primary" />
-              <div class="flex gap-2 pt-1">
-                <button onclick="saveApiUrlFromSettings()" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition">บันทึก API URL</button>
-                <button onclick="clearApiUrl()" class="px-3 py-2 rounded-xl bg-cream-muted hover:bg-cream-border text-gray-700 text-xs font-medium transition">ใช้ Demo Mode</button>
+            <div class="space-y-3">
+              <input id="set-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-xs" />
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="saveApiUrlFromSettings()" class="flex-1 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium transition">บันทึก API URL</button>
+                <button type="button" onclick="clearApiUrl()" class="px-4 py-2 rounded-xl bg-cream-muted hover:bg-cream-border text-gray-700 text-xs font-medium transition">ใช้ Demo Mode</button>
               </div>
-            </div>
-            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 leading-relaxed">
-              <strong>สำหรับ GitHub Pages:</strong> นำ Web App URL ไปใส่ในตัวแปร <code class="font-bold">const DEFAULT_API_URL = "...";</code> บรรทัดบนสุดของ &lt;script&gt; เพื่อให้คุณครูทุกคนเชื่อมต่ออัตโนมัติ
             </div>
           </div>
         </div>
       </section>
+
     </main>
   </div>
 
   <!-- ==================== MODALS ==================== -->
 
-  <!-- Modal: API URL (From Login Screen) -->
+  <!-- Modal: API URL Settings (from Login Screen) -->
   <div id="api-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-cream-border shadow-xl max-w-md w-full p-5 space-y-4 animate-fade-in">
       <div class="flex items-center justify-between border-b border-cream-border pb-3">
         <h3 class="text-base font-bold text-gray-900">ตั้งค่า Google Apps Script API URL</h3>
         <button onclick="closeModal('api-modal')" class="text-gray-400 hover:text-gray-700">✕</button>
       </div>
-      <div class="space-y-2">
-        <label class="block text-xs font-medium text-gray-700">Web App URL (เว้นว่างเพื่อใช้ Demo Mode)</label>
-        <input id="modal-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-bg border border-cream-border text-sm focus:outline-none focus:border-primary" />
+      <div class="space-y-2.5">
+        <p class="text-xs text-gray-500">วางลิงก์ Web App URL (`https://script.google.com/macros/s/.../exec`) เพื่อเชื่อมต่อ Google Sheets จริง หรือปล่อยว่างไว้เพื่อใช้โหมดทดสอบ (Demo Mode)</p>
+        <input id="modal-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-xs" />
       </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeModal('api-modal')" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-600 hover:bg-cream-muted">ยกเลิก</button>
-        <button onclick="saveApiUrlFromModal()" class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium">บันทึก</button>
+      <div class="flex justify-end gap-2 pt-3 border-t border-cream-border">
+        <button type="button" onclick="closeModal('api-modal')" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-600 hover:bg-cream-muted">ยกเลิก</button>
+        <button type="button" onclick="saveApiUrlFromModal()" class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium">บันทึก</button>
       </div>
     </div>
   </div>
@@ -546,14 +574,10 @@
         <button onclick="closeModal('doc-modal')" class="text-gray-400 hover:text-gray-700">✕</button>
       </div>
       <form id="doc-form" onsubmit="saveDocument(event)" class="space-y-3.5">
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">ชื่อเอกสาร *</label>
-          <input id="doc-title" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-gray-700 mb-1">รหัสเอกสาร *</label>
-            <input id="doc-code" type="text" required placeholder="เช่น ศธ 04178/ว12" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
+            <input id="doc-code" type="text" required placeholder="เช่น ศธ 04178/ว05" class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-gray-700 mb-1">หมวดหมู่ *</label>
@@ -566,16 +590,35 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">อัปโหลดไฟล์ขึ้น Drive (สูงสุด 5MB)</label>
-          <input id="doc-file-input" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" onchange="handleDocFileSelect(event)" class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-primary-soft file:text-primary" />
+          <label class="block text-xs font-medium text-gray-700 mb-1">ชื่อเอกสาร *</label>
+          <input id="doc-title" type="text" required placeholder="ระบุชื่อเอกสาร..." class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">หรือวางลิงก์ไฟล์ (Google Drive / URL)</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-medium text-gray-700">อัปโหลดไฟล์ขึ้น Drive (เลือกได้หลายไฟล์ สูงสุด 10MB/ไฟล์)</label>
+            <span id="doc-files-count" class="hidden px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary-soft text-primary">เลือกแล้ว 0 ไฟล์</span>
+          </div>
+          <div
+            id="doc-dropzone"
+            onclick="document.getElementById('doc-file-input').click()"
+            ondragover="handleDragOver(event, 'doc-dropzone')"
+            ondragleave="handleDragLeave(event, 'doc-dropzone')"
+            ondrop="handleDrop(event, 'doc')"
+            class="cursor-pointer rounded-xl border-2 border-dashed border-cream-border hover:border-primary bg-cream-bg/50 p-4 text-center transition mb-2"
+          >
+            <input id="doc-file-input" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg" onchange="handleMultiFileSelect(event, 'doc')" class="hidden" />
+            <p class="text-xs font-medium text-gray-700">คลิกเลือกไฟล์ หรือลากไฟล์มาวางที่นี่ (เลือกเพิ่มสะสมได้หลายไฟล์)</p>
+            <p class="text-[11px] text-gray-400 mt-0.5">รองรับ PDF, Word, Excel, รูปภาพ • สูงสุด 10 MB ต่อไฟล์</p>
+          </div>
+          <div id="doc-files-list" class="space-y-1.5"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-700 mb-1">หรือวางลิงก์ไฟล์เพิ่มเติม (Google Drive / URL)</label>
           <input id="doc-url-input" type="url" placeholder="https://drive.google.com/..." class="w-full px-3.5 py-2 rounded-xl bg-cream-bg/60 border border-cream-border text-sm" />
         </div>
         <div class="flex justify-end gap-2 pt-3 border-t border-cream-border">
           <button type="button" onclick="closeModal('doc-modal')" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-600 hover:bg-cream-muted">ยกเลิก</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium">บันทึกเอกสาร</button>
+          <button id="doc-submit-btn" type="submit" class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-medium">บันทึกเอกสาร</button>
         </div>
       </form>
     </div>
@@ -696,7 +739,7 @@
     // =========================================================================
     // วาง Google Apps Script Web App URL ที่นี่ เพื่อให้ทุกคนเชื่อมต่ออัตโนมัติบน GitHub Pages
     // =========================================================================
-    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzkN9uN_Ngx-NTX-hpUU_UM2xIDDE8CD_xNSnUHmIsYpDq5FPNTVBmCRCLrdm5EYOMTZw/exec";
+    const DEFAULT_API_URL = "";
 
     const API_URL_KEY = "school_admin_api_url_v2";
     const DEMO_STORAGE_KEY = "school_admin_demo_db_v2";
@@ -725,9 +768,12 @@
     let docCategoryFilter = "all";
     let annFilter = "all";
     let reqFilter = "all";
-    let docFilePayload = { data: "", name: "", mime: "" };
-    let reqFilePayload = { data: "", name: "", mime: "" };
+    let docSelectedFiles = [];
+    let reqSelectedFiles = [];
     let confirmCallback = null;
+
+    const MAX_FILE_SIZE_MB = 10;
+    const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
     // ==================== API / DEMO MODE HELPERS ====================
     function getApiUrl() {
@@ -738,9 +784,204 @@
       return !getApiUrl();
     }
 
-    function setLoading(show, text = "กำลังดำเนินการ...") {
+    function setLoading(show, text = "กำลังดำเนินการ...", progressPct = null, subtext = "โปรดรอสักครู่") {
       document.getElementById("loading-text").textContent = text;
+      document.getElementById("loading-subtext").textContent = subtext;
+      const progressWrap = document.getElementById("upload-progress-wrap");
+      if (progressPct !== null && show) {
+        const pct = Math.max(0, Math.min(100, Math.round(progressPct)));
+        progressWrap.classList.remove("hidden");
+        document.getElementById("upload-progress-bar").style.width = `${pct}%`;
+        document.getElementById("upload-progress-pct").textContent = `${pct}%`;
+      } else {
+        progressWrap.classList.add("hidden");
+      }
       document.getElementById("loading-overlay").classList.toggle("hidden", !show);
+    }
+
+    // ==================== MULTI-FILE & ATTACHMENT HELPERS ====================
+    function parseAttachments(rawUrl, fallbackName = "") {
+      let list = [];
+      if (Array.isArray(rawUrl)) {
+        list = rawUrl;
+      } else if (typeof rawUrl === "string" && rawUrl.trim() !== "") {
+        const trimmed = rawUrl.trim();
+        if (trimmed.startsWith("[")) {
+          try {
+            const parsed = JSON.parse(trimmed);
+            if (Array.isArray(parsed)) list = parsed;
+          } catch (e) {
+            list = [{ name: fallbackName || "ไฟล์แนบ", url: trimmed }];
+          }
+        } else {
+          list = [{ name: fallbackName || "ไฟล์แนบ", url: trimmed }];
+        }
+      }
+      return list
+        .filter(item => item && item.url && String(item.url).trim() !== "")
+        .map((item, idx) => ({
+          name: String(item.name || fallbackName || `ไฟล์แนบ ${idx + 1}`).trim(),
+          url: String(item.url).trim()
+        }));
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function getFileIcon(filename = "") {
+      const ext = filename.split(".").pop().toLowerCase();
+      if (ext === "pdf") return "📄";
+      if (["doc", "docx"].includes(ext)) return "📝";
+      if (["xls", "xlsx", "csv"].includes(ext)) return "📊";
+      if (["ppt", "pptx"].includes(ext)) return "📽️";
+      if (["png", "jpg", "jpeg", "gif", "webp"].includes(ext)) return "🖼️";
+      return "📎";
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const result = ev.target.result || "";
+          resolve(result.includes(",") ? result.split(",")[1] : result);
+        };
+        reader.onerror = () => reject(new Error(`อ่านไฟล์ ${file.name} ไม่สำเร็จ`));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function handleDragOver(e, zoneId) {
+      e.preventDefault();
+      const zone = document.getElementById(zoneId);
+      if (zone) zone.classList.add("border-primary", "bg-primary-soft/30");
+    }
+
+    function handleDragLeave(e, zoneId) {
+      e.preventDefault();
+      const zone = document.getElementById(zoneId);
+      if (zone) zone.classList.remove("border-primary", "bg-primary-soft/30");
+    }
+
+    function handleDrop(e, target) {
+      e.preventDefault();
+      handleDragLeave(e, target === "doc" ? "doc-dropzone" : "req-dropzone");
+      if (e.dataTransfer && e.dataTransfer.files) {
+        addFilesToQueue(e.dataTransfer.files, target);
+      }
+    }
+
+    function handleMultiFileSelect(e, target) {
+      if (e.target.files && e.target.files.length > 0) {
+        addFilesToQueue(e.target.files, target);
+      }
+      e.target.value = "";
+    }
+
+    function addFilesToQueue(fileList, target) {
+      const queue = target === "doc" ? docSelectedFiles : reqSelectedFiles;
+      let oversized = [];
+
+      Array.from(fileList).forEach(file => {
+        if (file.size > MAX_FILE_SIZE_BYTES) {
+          oversized.push(file.name);
+          return;
+        }
+        const isDuplicate = queue.some(f => f.name === file.name && f.size === file.size);
+        if (!isDuplicate) queue.push(file);
+      });
+
+      if (oversized.length > 0) {
+        showToast(`ไฟล์เกิน ${MAX_FILE_SIZE_MB} MB: ${oversized.join(", ")}`, "error");
+      }
+      renderFileQueue(target);
+    }
+
+    function removeQueuedFile(target, index) {
+      const queue = target === "doc" ? docSelectedFiles : reqSelectedFiles;
+      queue.splice(index, 1);
+      renderFileQueue(target);
+    }
+
+    function renderFileQueue(target) {
+      const queue = target === "doc" ? docSelectedFiles : reqSelectedFiles;
+      const listEl = document.getElementById(target === "doc" ? "doc-files-list" : "req-files-list");
+      const countEl = document.getElementById(target === "doc" ? "doc-files-count" : "req-files-count");
+
+      if (queue.length === 0) {
+        countEl.classList.add("hidden");
+        listEl.innerHTML = "";
+        return;
+      }
+
+      countEl.textContent = `เลือกแล้ว ${queue.length} ไฟล์`;
+      countEl.classList.remove("hidden");
+
+      listEl.innerHTML = queue.map((file, idx) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-cream-bg border border-cream-border text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="shrink-0">${getFileIcon(file.name)}</span>
+            <span class="font-medium text-gray-800 truncate">${escapeHTML(file.name)}</span>
+            <span class="text-[11px] text-gray-400 shrink-0">(${formatFileSize(file.size)})</span>
+          </div>
+          <button type="button" onclick="removeQueuedFile('${target}', ${idx})" class="text-gray-400 hover:text-red-600 font-bold px-1.5 shrink-0" title="ลบไฟล์นี้">✕</button>
+        </div>
+      `).join("");
+    }
+
+    async function uploadFilesSequentially(files) {
+      const uploaded = [];
+      if (!files || files.length === 0) return uploaded;
+
+      const total = files.length;
+      for (let i = 0; i < total; i++) {
+        const file = files[i];
+        const pct = Math.round((i / total) * 100);
+        setLoading(
+          true,
+          `กำลังอัปโหลดไฟล์ที่ ${i + 1} / ${total}`,
+          pct,
+          file.name
+        );
+
+        if (isDemoMode()) {
+          await new Promise(r => setTimeout(r, 220));
+          const tempUrl = URL.createObjectURL(file);
+          uploaded.push({ name: file.name, url: tempUrl });
+        } else {
+          const base64Data = await readFileAsBase64(file);
+          const res = await fetch(getApiUrl(), {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "uploadFile",
+              auth: currentAuth,
+              payload: {
+                fileName: file.name,
+                mimeType: file.type || "application/octet-stream",
+                fileData: base64Data,
+                base64Data: base64Data,
+                username: currentUser?.username || "",
+                role: currentUser?.role || ""
+              }
+            })
+          });
+          const json = await res.json();
+          if (json.status !== "success" && !json.success) {
+            throw new Error(`อัปโหลดไฟล์ "${file.name}" ไม่สำเร็จ: ${json.message || "เกิดข้อผิดพลาด"}`);
+          }
+          uploaded.push({
+            name: json.name || json.data?.name || file.name,
+            url: json.url || json.data?.url || ""
+          });
+        }
+
+        setLoading(true, `อัปโหลดสำเร็จ ${i + 1} / ${total}`, Math.round(((i + 1) / total) * 100), file.name);
+      }
+
+      return uploaded;
     }
 
     function getThaiDateTime() {
@@ -769,8 +1010,8 @@
       const initial = {
         settings: { ...state.settings },
         documents: [
-          { id: "doc-1", code: "ศธ 04178/ว01", title: "แบบฟอร์มใบลาป่วย ลากิจส่วนตัว และลาคลอดบุตร", category: "แบบฟอร์มขออนุญาต", fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", downloads: 12, createdAt: getThaiDateTime() },
-          { id: "doc-2", code: "คำสั่ง 14/2569", title: "คำสั่งโรงเรียน เรื่อง แต่งตั้งคณะกรรมการปฏิบัติหน้าที่เวรยาม", category: "คำสั่งโรงเรียน", fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", downloads: 7, createdAt: getThaiDateTime() }
+          { id: "doc-1", code: "ศธ 04178/ว01", title: "แบบฟอร์มใบลาป่วย ลากิจส่วนตัว และลาคลอดบุตร", category: "แบบฟอร์มขออนุญาต", fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", fileName: "แบบฟอร์มใบลา.pdf", downloads: 12, createdAt: getThaiDateTime() },
+          { id: "doc-2", code: "คำสั่ง 14/2569", title: "คำสั่งโรงเรียน เรื่อง แต่งตั้งคณะกรรมการปฏิบัติหน้าที่เวรยาม", category: "คำสั่งโรงเรียน", fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf", fileName: "คำสั่งเวรยาม.pdf", downloads: 7, createdAt: getThaiDateTime() }
         ],
         announcements: [
           { id: "ann-1", title: "แจ้งเวียน สพป. สุพรรณบุรี เขต 3 เรื่อง การยื่นคำขอออนไลน์", content: "ขอความร่วมมือคุณครูทุกท่านยื่นคำขอไปราชการและติดตามสถานะผ่านระบบนี้", isPinned: true, author: "ฝ่ายธุรการ", createdAt: getThaiDateTime() }
@@ -865,12 +1106,14 @@
       }
       if (action === "downloadDocument") {
         const doc = db.documents.find(d => d.id === payload.id);
-        if (doc) doc.downloads = (doc.downloads || 0) + 1;
-        addDemoLog(db, user, "ดาวน์โหลดเอกสาร", doc ? doc.title : payload.id);
+        if (doc) doc.downloads = (Number(doc.downloads) || 0) + 1;
+        addDemoLog(db, user, "ดาวน์โหลดเอกสาร", payload.title || payload.id);
         saveDemoDB(db);
         return { status: "success" };
       }
-      if (action === "submitRequest") {
+      if (action === "submitRequest" || action === "addRequest") {
+        const attachments = parseAttachments(payload.attachments || payload.attachmentUrl);
+        const storedAttach = attachments.length > 0 ? JSON.stringify(attachments) : "";
         db.requests.unshift({
           id: "req-" + Date.now(),
           reqCode: payload.reqCode,
@@ -880,19 +1123,31 @@
           type: payload.type,
           subject: payload.subject,
           details: payload.details,
-          attachmentUrl: payload.attachmentUrl || "",
+          attachmentUrl: storedAttach,
           status: "รอดำเนินการ",
           createdAt: getThaiDateTime()
         });
-        addDemoLog(db, user, "ยื่นคำขอใหม่", `${payload.reqCode} | ${payload.subject}`);
+        addDemoLog(db, user, "ยื่นคำขอใหม่", `${payload.reqCode} | ${payload.subject}${attachments.length ? ` (แนบ ${attachments.length} ไฟล์)` : ""}`);
         saveDemoDB(db);
         return { status: "success" };
       }
       if (!isAdmin) return { status: "forbidden", message: "เฉพาะฝ่ายธุรการเท่านั้น" };
 
       if (action === "addDocument") {
-        db.documents.unshift({ id: "doc-" + Date.now(), ...payload, downloads: 0, createdAt: getThaiDateTime() });
-        addDemoLog(db, user, "เพิ่มเอกสารใหม่", payload.title);
+        const attachments = parseAttachments(payload.attachments || payload.fileUrl, payload.fileName);
+        const storedUrl = attachments.length > 0 ? JSON.stringify(attachments) : "";
+        const fileNameSummary = attachments.length > 0 ? attachments.map(a => a.name).join(", ") : (payload.fileName || "");
+        db.documents.unshift({
+          id: "doc-" + Date.now(),
+          code: payload.code,
+          title: payload.title,
+          category: payload.category,
+          fileUrl: storedUrl,
+          fileName: fileNameSummary,
+          downloads: 0,
+          createdAt: getThaiDateTime()
+        });
+        addDemoLog(db, user, "เพิ่มเอกสารใหม่", `${payload.title}${attachments.length ? ` (แนบ ${attachments.length} ไฟล์)` : ""}`);
       } else if (action === "deleteDocument") {
         db.documents = db.documents.filter(d => d.id !== payload.id);
         addDemoLog(db, user, "ลบเอกสาร", payload.title || payload.id);
@@ -1204,14 +1459,33 @@
 
       container.innerHTML = `
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          ${filtered.map(d => `
+          ${filtered.map(d => {
+            const files = parseAttachments(d.fileUrl, d.fileName);
+            return `
             <div class="flex flex-col justify-between bg-cream-bg/50 hover:bg-white rounded-2xl border border-cream-border hover:border-primary-border p-4 transition">
               <div>
-                <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-primary-soft text-primary">${escapeHTML(d.code)}</span>
-                  <span class="px-2 py-0.5 rounded-full text-[11px] bg-white border border-cream-border text-gray-600">${escapeHTML(d.category)}</span>
+                  <div class="flex items-center gap-1.5">
+                    ${files.length > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">📎 ${files.length} ไฟล์</span>` : ""}
+                    <span class="px-2 py-0.5 rounded-full text-[11px] bg-white border border-cream-border text-gray-600">${escapeHTML(d.category)}</span>
+                  </div>
                 </div>
                 <h4 class="text-sm font-bold text-gray-900 line-clamp-2">${escapeHTML(d.title)}</h4>
+
+                ${files.length > 0 ? `
+                  <div class="mt-3 space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                    ${files.map(f => `
+                      <button type="button" onclick="downloadDoc('${d.id}', '${escapeHTML(f.url)}')" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white hover:bg-primary-soft/50 border border-cream-border hover:border-primary-border text-left text-xs transition group">
+                        <span class="flex items-center gap-1.5 min-w-0">
+                          <span class="shrink-0">${getFileIcon(f.name)}</span>
+                          <span class="text-gray-700 group-hover:text-primary font-medium truncate">${escapeHTML(f.name)}</span>
+                        </span>
+                        <span class="text-[11px] text-primary shrink-0">เปิด ↗</span>
+                      </button>
+                    `).join("")}
+                  </div>
+                ` : `<p class="mt-3 text-xs text-gray-400 italic">ไม่มีไฟล์แนบ</p>`}
               </div>
               <div class="mt-4 pt-3 border-t border-cream-border space-y-2.5">
                 <div class="flex justify-between text-[11px] text-gray-400">
@@ -1219,64 +1493,66 @@
                   <span>ดาวน์โหลด ${d.downloads || 0} ครั้ง</span>
                 </div>
                 <div class="flex items-center gap-2">
-                  <button onclick="downloadDoc('${d.id}')" class="flex-1 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium transition">เปิด / ดาวน์โหลด</button>
+                  ${files.length === 1 ? `<button onclick="downloadDoc('${d.id}', '${escapeHTML(files[0].url)}')" class="flex-1 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-medium transition">เปิด / ดาวน์โหลด</button>` : `<span class="flex-1 text-[11px] text-gray-500">คลิกที่ชื่อไฟล์ด้านบนเพื่อดาวน์โหลด</span>`}
                   ${isAdmin ? `<button onclick="deleteDocument('${d.id}')" class="px-3 py-2 rounded-xl bg-red-50 text-red-600 text-xs hover:bg-red-100">ลบ</button>` : ""}
                 </div>
               </div>
             </div>
-          `).join("")}
+          `;
+          }).join("")}
         </div>
       `;
     }
 
     function openDocModal() {
       document.getElementById("doc-form").reset();
-      docFilePayload = { data: "", name: "", mime: "" };
+      docSelectedFiles = [];
+      renderFileQueue("doc");
       document.getElementById("doc-modal").classList.remove("hidden");
-    }
-
-    function handleDocFileSelect(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      if (file.size > 5 * 1024 * 1024) {
-        showToast("ไฟล์ต้องมีขนาดไม่เกิน 5MB", "error");
-        e.target.value = "";
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = ev => {
-        docFilePayload = {
-          data: (ev.target.result || "").split(",")[1] || "",
-          name: file.name,
-          mime: file.type || "application/octet-stream"
-        };
-      };
-      reader.readAsDataURL(file);
     }
 
     async function saveDocument(e) {
       e.preventDefault();
-      const payload = {
-        code: document.getElementById("doc-code").value.trim(),
-        title: document.getElementById("doc-title").value.trim(),
-        category: document.getElementById("doc-category").value,
-        fileUrl: document.getElementById("doc-url-input").value.trim(),
-        fileData: docFilePayload.data,
-        fileName: docFilePayload.name,
-        mimeType: docFilePayload.mime
-      };
-      const res = await callApi("addDocument", payload, "กำลังบันทึกและอัปโหลดเอกสาร...");
-      if (res.status === "success") {
-        closeModal("doc-modal");
-        await refreshAllData();
-        showToast("เพิ่มเอกสารเรียบร้อยแล้ว");
+      const submitBtn = document.getElementById("doc-submit-btn");
+      submitBtn.disabled = true;
+
+      try {
+        const attachments = await uploadFilesSequentially(docSelectedFiles);
+        const extraUrl = document.getElementById("doc-url-input").value.trim();
+        if (extraUrl) {
+          attachments.push({ name: "ลิงก์เอกสารภายนอก", url: extraUrl });
+        }
+
+        const payload = {
+          code: document.getElementById("doc-code").value.trim(),
+          title: document.getElementById("doc-title").value.trim(),
+          category: document.getElementById("doc-category").value,
+          attachments,
+          fileUrl: attachments.length > 0 ? JSON.stringify(attachments) : "",
+          fileName: attachments.map(a => a.name).join(", ")
+        };
+
+        const res = await callApi("addDocument", payload, "กำลังบันทึกข้อมูลเอกสาร...");
+        if (res.status === "success") {
+          docSelectedFiles = [];
+          renderFileQueue("doc");
+          closeModal("doc-modal");
+          await refreshAllData();
+          showToast(`เพิ่มเอกสารเรียบร้อยแล้ว${attachments.length ? ` (${attachments.length} ไฟล์)` : ""}`);
+        }
+      } catch (err) {
+        setLoading(false);
+        showToast(err.message || "เกิดข้อผิดพลาดในการอัปโหลดไฟล์", "error");
+      } finally {
+        submitBtn.disabled = false;
       }
     }
 
-    async function downloadDoc(id) {
+    async function downloadDoc(id, targetUrl = "") {
       const doc = state.documents.find(d => d.id === id);
       if (!doc) return;
-      if (doc.fileUrl) window.open(doc.fileUrl, "_blank", "noopener,noreferrer");
+      const urlToOpen = targetUrl || (parseAttachments(doc.fileUrl, doc.fileName)[0]?.url || "");
+      if (urlToOpen) window.open(urlToOpen, "_blank", "noopener,noreferrer");
       await callApi("downloadDocument", { id, title: doc.title }, "กำลังบันทึกประวัติการดาวน์โหลด...");
       await refreshAllData(false);
     }
@@ -1293,46 +1569,43 @@
     }
 
     // ==================== REQUESTS ====================
-    function handleReqFileSelect(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      if (file.size > 5 * 1024 * 1024) {
-        showToast("ไฟล์แนบต้องไม่เกิน 5MB", "error");
-        e.target.value = "";
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = ev => {
-        reqFilePayload = {
-          data: (ev.target.result || "").split(",")[1] || "",
-          name: file.name,
-          mime: file.type || "application/octet-stream"
-        };
-      };
-      reader.readAsDataURL(file);
-    }
-
     async function submitRequest(e) {
       e.preventDefault();
-      const nextNum = String(state.requests.length + 1).padStart(3, "0");
-      const reqCode = `REQ-${state.settings.academicYear}-${nextNum}`;
-      const payload = {
-        reqCode,
-        type: document.getElementById("req-type").value,
-        subject: document.getElementById("req-subject").value.trim(),
-        details: document.getElementById("req-details").value.trim(),
-        attachmentUrl: document.getElementById("req-attachment").value.trim(),
-        fileData: reqFilePayload.data,
-        fileName: reqFilePayload.name,
-        mimeType: reqFilePayload.mime
-      };
-      const res = await callApi("submitRequest", payload, "กำลังส่งคำขอเข้าระบบ...");
-      if (res.status === "success") {
-        document.getElementById("request-form").reset();
-        reqFilePayload = { data: "", name: "", mime: "" };
-        applyRoleVisibility();
-        await refreshAllData();
-        showToast(`ส่งคำขอสำเร็จ! รหัส: ${reqCode}`);
+      const submitBtn = document.getElementById("req-submit-btn");
+      submitBtn.disabled = true;
+
+      try {
+        const attachments = await uploadFilesSequentially(reqSelectedFiles);
+        const extraUrl = document.getElementById("req-attachment").value.trim();
+        if (extraUrl) {
+          attachments.push({ name: "ลิงก์ไฟล์แนบเพิ่มเติม", url: extraUrl });
+        }
+
+        const nextNum = String(state.requests.length + 1).padStart(3, "0");
+        const reqCode = `REQ-${state.settings.academicYear}-${nextNum}`;
+        const payload = {
+          reqCode,
+          type: document.getElementById("req-type").value,
+          subject: document.getElementById("req-subject").value.trim(),
+          details: document.getElementById("req-details").value.trim(),
+          attachments,
+          attachmentUrl: attachments.length > 0 ? JSON.stringify(attachments) : ""
+        };
+
+        const res = await callApi("addRequest", payload, "กำลังส่งคำขอเข้าระบบ...");
+        if (res.status === "success") {
+          document.getElementById("request-form").reset();
+          reqSelectedFiles = [];
+          renderFileQueue("req");
+          applyRoleVisibility();
+          await refreshAllData();
+          showToast(`ส่งคำขอสำเร็จ! รหัส: ${reqCode}${attachments.length ? ` (แนบ ${attachments.length} ไฟล์)` : ""}`);
+        }
+      } catch (err) {
+        setLoading(false);
+        showToast(err.message || "เกิดข้อผิดพลาดในการอัปโหลดไฟล์แนบ", "error");
+      } finally {
+        submitBtn.disabled = false;
       }
     }
 
@@ -1368,7 +1641,9 @@
       }
 
       const statuses = ["รอดำเนินการ", "กำลังตรวจสอบ", "อนุมัติแล้ว", "ดำเนินการเสร็จสิ้น", "ไม่อนุมัติ"];
-      container.innerHTML = filtered.map(r => `
+      container.innerHTML = filtered.map(r => {
+        const files = parseAttachments(r.attachmentUrl);
+        return `
         <div class="p-4 rounded-xl border border-cream-border bg-cream-bg/40 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -1390,9 +1665,23 @@
           <div class="text-sm font-semibold text-gray-900">${escapeHTML(r.subject)}</div>
           <div class="text-xs text-gray-500">ผู้ยื่น: ${escapeHTML(r.requesterName)} (${escapeHTML(r.department)})</div>
           <p class="text-xs text-gray-600 bg-white p-2.5 rounded-lg border border-cream-border">${escapeHTML(r.details)}</p>
-          ${r.attachmentUrl ? `<a href="${escapeHTML(r.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-medium text-primary hover:underline">เปิดไฟล์แนบประกอบ &rarr;</a>` : ""}
+          ${files.length > 0 ? `
+            <div class="pt-1 space-y-1.5">
+              <div class="text-[11px] font-semibold text-gray-600">📎 ไฟล์แนบ (${files.length} ไฟล์)</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${files.map(f => `
+                  <a href="${escapeHTML(f.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-primary-soft/50 border border-cream-border hover:border-primary-border text-xs font-medium text-primary transition">
+                    <span>${getFileIcon(f.name)}</span>
+                    <span class="max-w-[200px] truncate">${escapeHTML(f.name)}</span>
+                    <span class="text-[10px]">↗</span>
+                  </a>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
     async function updateRequestStatus(id, reqCode, status) {
